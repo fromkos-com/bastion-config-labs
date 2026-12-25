@@ -1,0 +1,8 @@
+.build/
+.terraform/
+node_modules/
+target/
+dist/
+*.tfstate*
+tf.plan
+changelog.zip

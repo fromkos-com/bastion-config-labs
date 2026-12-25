@@ -1,0 +1,76 @@
+# Deploys the lab's Lambda through Bastion Config. Copy this file to
+# .github/workflows/deploy.yml in your PRIVATE copy of the repository, then:
+# Actions > deploy > Run workflow.
+#
+# GitHub holds no secret for this: no AWS key, no state credential, no database
+# password and no Bastion Config token. The GitHub Environment has two plain variables,
+# BASTION_URL and BASTION_CA.
+name: deploy
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        description: Environment to deploy
+        type: choice
+        options: [dev]
+      operation:
+        description: apply, or destroy to remove the function
+        type: choice
+        options: [apply, destroy]
+
+permissions:
+  contents: read
+
+env:
+  STACK: labs/lambda-postgresql/terraform
+
+jobs:
+  # Needs Docker and nothing of Bastion Config's, so it runs on GitHub's own runner.
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: clients/lambda-postgresql/build.sh typescript "$STACK/.build/app.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: package
+          path: ${{ env.STACK }}/.build/app.zip
+          include-hidden-files: true
+          if-no-files-found: error
+
+  deploy:
+    needs: package
+    environment: ${{ inputs.env }}
+    runs-on: [self-hosted, "bastion-${{ inputs.env }}"]
+    permissions:
+      id-token: write
+      contents: read
+    defaults:
+      run:
+        working-directory: ${{ env.STACK }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: package
+          path: ${{ env.STACK }}/.build
+
+      - uses: ./actions/bastion-deploy
+        with:
+          bastion: ${{ vars.BASTION_URL }}
+          bastion-ca: ${{ vars.BASTION_CA }}
+          operation: ${{ inputs.operation }}
+
+      - run: remotepoint deploy exec -- terraform init -input=false
+      - run: >-
+          remotepoint deploy exec -- terraform plan -input=false -out tf.plan
+          ${{ inputs.operation == 'destroy' && '-destroy' || '' }}
+
+      # A domain admin reads the plan in Bastion Config and touches a security key.
+      # The approval also lets the function's AWS role collect its certificate.
+      - run: remotepoint deploy approve-plan tf.plan
+
+      - run: remotepoint deploy exec -- terraform apply -input=false tf.plan
+
+      - if: always()
+        run: remotepoint deploy end

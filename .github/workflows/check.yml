@@ -1,0 +1,56 @@
+# Checks what is published here. Uses no AWS account, no Bastion Config and no secret.
+name: check
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: python3 tools/check_public.py
+  terraform:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        directory:
+          - terraform/modules/lambda-pg-client
+          - terraform/modules/github-runner
+          - labs/lambda-postgresql/terraform
+          - labs/lambda-postgresql/runner
+    defaults:
+      run:
+        working-directory: ${{ matrix.directory }}
+    env:
+      AWS_REGION: us-east-1
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: 1.16.0
+          terraform_wrapper: false
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+      - run: terraform test
+  package:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [typescript, rust]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: clients/lambda-postgresql/build.sh ${{ matrix.language }}
+  # The one check the ruleset of main requires, so a new job needs no new rule.
+  checks:
+    needs: [public, terraform, package]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "$RESULTS" = "success success success"
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}

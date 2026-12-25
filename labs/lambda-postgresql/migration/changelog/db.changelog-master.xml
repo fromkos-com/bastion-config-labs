@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="1-shop-schema" author="bastion-labs">
+        <sql>
+            create schema shop;
+            create table shop.orders (
+                id     bigint generated always as identity primary key,
+                status text not null
+            );
+            insert into shop.orders (status) values ('new'), ('paid');
+            grant usage on schema shop to db_admin;
+            grant select, insert, update on shop.orders to db_admin;
+        </sql>
+    </changeSet>
+</databaseChangeLog>

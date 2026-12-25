@@ -1,0 +1,54 @@
+# Bastion Config deploy run for a GitHub Actions job.
+#
+# Opens a deploy run on the Bastion Config this job's environment names and waits
+# until Bastion Config lets it in. It checks Bastion Config's TLS chain against BASTION_CA
+# before the job's OIDC token leaves the runner, so a wrong URL stops here with
+# nothing sent. Later steps run Terraform through `remotepoint deploy exec`,
+# which puts the run's state backend, AWS session and pipeline secrets into
+# that one command's environment only: never into GITHUB_ENV, a file or the log.
+#
+# Needs `remotepoint` on the runner's PATH (the github-runner Terraform module
+# installs it) and `permissions: { id-token: write, contents: read }`.
+# End the job with `remotepoint deploy end` under `if: always()`, so the run
+# ends with the job.
+name: Bastion Config deploy run
+description: Open a deploy run on this environment's Bastion Config and wait until it is let in.
+inputs:
+  bastion:
+    description: This environment's Bastion Config URL (the environment variable BASTION_URL).
+    required: true
+  bastion-ca:
+    description: SHA-256 fingerprint of that Bastion Config's installation root (the environment variable BASTION_CA).
+    required: true
+  workspace:
+    description: The Terraform workspace, when the deploy policy names more than one.
+    required: false
+    default: ""
+  operation:
+    description: plan, apply or destroy.
+    required: false
+    default: apply
+  wait-minutes:
+    description: How long to wait for Bastion Config to let the run in.
+    required: false
+    default: "30"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        BASTION_URL: ${{ inputs.bastion }}
+        BASTION_CA: ${{ inputs.bastion-ca }}
+        DEPLOY_WORKSPACE: ${{ inputs.workspace }}
+        DEPLOY_OPERATION: ${{ inputs.operation }}
+        DEPLOY_WAIT: ${{ inputs.wait-minutes }}
+      run: |
+        set -euo pipefail
+        command -v remotepoint >/dev/null || {
+          echo "::error::remotepoint is not on this runner: run the job on a runner the github-runner module made"
+          exit 2
+        }
+        arguments=(deploy open --operation "$DEPLOY_OPERATION" --wait-minutes "$DEPLOY_WAIT")
+        if [ -n "$DEPLOY_WORKSPACE" ]; then arguments+=(--workspace "$DEPLOY_WORKSPACE"); fi
+        # Not captured: remotepoint masks the run token with ::add-mask:: on stdout.
+        remotepoint "${arguments[@]}"

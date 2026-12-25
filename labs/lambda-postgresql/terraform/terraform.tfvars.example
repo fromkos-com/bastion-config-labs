@@ -1,0 +1,13 @@
+# Copy to terraform.tfvars and commit it to your private repository. Nothing
+# here is a secret.
+function_name = "orders-api"
+subnet_ids    = ["subnet-0123456789abcdef0"]
+database      = "orders"
+
+# "Copy deploy settings" from the client's enrollment in Bastion Config.
+bastion = {
+  delivery_url = "https://bastion.example.com"
+  domain       = "00000000-0000-0000-0000-000000000000"
+  enrollment   = "00000000-0000-0000-0000-000000000000"
+  pg_target    = "orders.example.internal/db_admin"
+}
