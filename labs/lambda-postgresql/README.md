@@ -1,4 +1,4 @@
-# Lab: a Lambda that reaches PostgreSQL without a password
+# LAB-002: a Lambda that reaches PostgreSQL without a password
 
 **This lab requires at least two physical YubiKey 5 keys; no other make is accepted.**
 Each separate administrator may need a key of their own.
