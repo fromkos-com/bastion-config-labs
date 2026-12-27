@@ -1,0 +1,1159 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "LAB-001 per-run sweeper (TTL backstop) for release 0.2.565. Requires at least two compatible physical YubiKeys. No custom resources.",
+  "Parameters": {
+    "RunId": {
+      "Type": "String",
+      "AllowedPattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "RunPrefix": {
+      "Type": "String",
+      "AllowedPattern": "^labs-[0-9a-f]{8}$",
+      "Description": "labs- plus the first 8 run-id characters; CloudFormation keeps it in truncated generated names."
+    },
+    "ControlBucket": {
+      "Type": "String",
+      "AllowedPattern": "^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$"
+    },
+    "CodeKey": {
+      "Type": "String"
+    },
+    "CodeVersion": {
+      "Type": "String"
+    },
+    "ManifestKey": {
+      "Type": "String"
+    },
+    "ManifestVersion": {
+      "Type": "String"
+    },
+    "HostedZoneId": {
+      "Type": "String",
+      "AllowedPattern": "^Z[A-Z0-9]{1,31}$"
+    },
+    "SweeperCfnRoleArn": {
+      "Type": "String"
+    },
+    "BastionDomain": {
+      "Type": "String",
+      "Default": "none",
+      "AllowedPattern": "^none$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "WalBucket": {
+      "Type": "String",
+      "Default": "bastion-wal-none",
+      "AllowedPattern": "^bastion-wal-(none|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
+      "Description": "The backup bucket of the workload stack, named after its stack id."
+    },
+    "PgBucketPrefix": {
+      "Type": "String",
+      "Default": "bastion-pg-none-",
+      "AllowedPattern": "^bastion-pg-(none|[0-9a-f]{32})-$"
+    }
+  },
+  "Resources": {
+    "WorkerRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "RoleName": {
+          "Fn::Sub": "labs-${RunId}-sweeper"
+        },
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "sweeper",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "acm:DescribeCertificate",
+                    "cloudformation:DescribeStackEvents",
+                    "cloudformation:DescribeStacks",
+                    "cloudformation:ListStackResources",
+                    "ec2:DescribeInstances",
+                    "ec2:DescribeVolumes",
+                    "logs:DescribeLogGroups",
+                    "sts:GetCallerIdentity"
+                  ],
+                  "Resource": "*"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetObject",
+                    "s3:GetObjectVersion",
+                    "s3:PutObject"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:s3:::${ControlBucket}/labs/${RunId}/*"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:GetBucketVersioning",
+                    "s3:ListBucket"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:s3:::${ControlBucket}"
+                  },
+                  "Condition": {
+                    "StringLikeIfExists": {
+                      "s3:prefix": [
+                        {
+                          "Fn::Sub": "labs/${RunId}/*"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "cloudformation:DeleteStack"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/labs-${RunId}-workload/*"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/labs-${RunId}-link/*"
+                    },
+                    {
+                      "Ref": "AWS::StackId"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "cloudformation:DeleteStack"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/bastion-pg-*/*"
+                  },
+                  "Condition": {
+                    "StringEquals": {
+                      "aws:ResourceTag/bastion-domain": {
+                        "Ref": "BastionDomain"
+                      }
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "iam:PassRole"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::GetAtt": [
+                        "WorkloadCfnRole",
+                        "Arn"
+                      ]
+                    },
+                    {
+                      "Fn::GetAtt": [
+                        "LinkCfnRole",
+                        "Arn"
+                      ]
+                    },
+                    {
+                      "Ref": "SweeperCfnRoleArn"
+                    }
+                  ],
+                  "Condition": {
+                    "StringEquals": {
+                      "iam:PassedToService": "cloudformation.amazonaws.com"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "ec2:DeleteVolume",
+                    "ec2:TerminateInstances"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/*"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:volume/*"
+                    }
+                  ],
+                  "Condition": {
+                    "StringEquals": {
+                      "aws:ResourceTag/RunId": {
+                        "Ref": "RunId"
+                      }
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "ec2:DeleteVolume"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:volume/*"
+                  },
+                  "Condition": {
+                    "StringEquals": {
+                      "aws:ResourceTag/bastion-domain": {
+                        "Ref": "BastionDomain"
+                      }
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:FilterLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/bastion/*"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:DeleteLogGroup"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/bastion/labs-${RunId}-workload/*"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:AbortMultipartUpload",
+                    "s3:DeleteBucket",
+                    "s3:DeleteObject",
+                    "s3:DeleteObjectVersion",
+                    "s3:ListBucket",
+                    "s3:ListBucketMultipartUploads",
+                    "s3:ListBucketVersions"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:s3:::${WalBucket}"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:s3:::${WalBucket}/*"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:s3:::${PgBucketPrefix}*"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:s3:::${PgBucketPrefix}*/*"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "route53:GetChange",
+                    "route53:ListResourceRecordSets"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:route53:::hostedzone/${HostedZoneId}"
+                    },
+                    "arn:aws:route53:::change/*"
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "route53:ChangeResourceRecordSets"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:route53:::hostedzone/${HostedZoneId}"
+                  },
+                  "Condition": {
+                    "ForAllValues:StringEquals": {
+                      "route53:ChangeResourceRecordSetsActions": [
+                        "DELETE"
+                      ],
+                      "route53:ChangeResourceRecordSetsRecordTypes": [
+                        "CNAME"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "sqs:SendMessage"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "DeadLetterQueue",
+                      "Arn"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "LabId",
+            "Value": "LAB-001"
+          },
+          {
+            "Key": "RunId",
+            "Value": {
+              "Ref": "RunId"
+            }
+          },
+          {
+            "Key": "MinimumPhysicalYubiKeys",
+            "Value": "2"
+          }
+        ]
+      }
+    },
+    "WorkloadCfnRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "RoleName": {
+          "Fn::Sub": "labs-${RunId}-workload-cfn"
+        },
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudformation.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "workload",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "acm:AddTagsToCertificate",
+                    "acm:DeleteCertificate",
+                    "acm:DescribeCertificate",
+                    "acm:ListTagsForCertificate",
+                    "acm:RemoveTagsFromCertificate",
+                    "acm:RequestCertificate",
+                    "cloudformation:DescribeStackEvents",
+                    "cloudformation:DescribeStacks",
+                    "cloudformation:GetTemplate",
+                    "cloudformation:ListStackResources",
+                    "cloudwatch:DeleteAlarms",
+                    "cloudwatch:DeleteDashboards",
+                    "cloudwatch:DescribeAlarms",
+                    "cloudwatch:GetDashboard",
+                    "cloudwatch:ListTagsForResource",
+                    "cloudwatch:PutDashboard",
+                    "cloudwatch:PutMetricAlarm",
+                    "cloudwatch:TagResource",
+                    "cloudwatch:UntagResource",
+                    "ec2:AssociateIamInstanceProfile",
+                    "ec2:AttachVolume",
+                    "ec2:AuthorizeSecurityGroupEgress",
+                    "ec2:AuthorizeSecurityGroupIngress",
+                    "ec2:CopyVolumes",
+                    "ec2:CreateSecurityGroup",
+                    "ec2:CreateSnapshot",
+                    "ec2:CreateTags",
+                    "ec2:CreateVolume",
+                    "ec2:DeleteSecurityGroup",
+                    "ec2:DeleteTags",
+                    "ec2:DeleteVolume",
+                    "ec2:DescribeAvailabilityZones",
+                    "ec2:DescribeIamInstanceProfileAssociations",
+                    "ec2:DescribeImages",
+                    "ec2:DescribeInstanceAttribute",
+                    "ec2:DescribeInstanceCreditSpecifications",
+                    "ec2:DescribeInstances",
+                    "ec2:DescribeIpamPools",
+                    "ec2:DescribeKeyPairs",
+                    "ec2:DescribeLaunchTemplateVersions",
+                    "ec2:DescribeLaunchTemplates",
+                    "ec2:DescribeNetworkInterfaces",
+                    "ec2:DescribeSecurityGroupRules",
+                    "ec2:DescribeSecurityGroups",
+                    "ec2:DescribeSnapshots",
+                    "ec2:DescribeSubnets",
+                    "ec2:DescribeTags",
+                    "ec2:DescribeVolumeAttribute",
+                    "ec2:DescribeVolumes",
+                    "ec2:DescribeVpcs",
+                    "ec2:DetachVolume",
+                    "ec2:DisassociateIamInstanceProfile",
+                    "ec2:ModifyInstanceAttribute",
+                    "ec2:ModifyInstanceCreditSpecification",
+                    "ec2:ModifyInstancePlacement",
+                    "ec2:ModifyPrivateDnsNameOptions",
+                    "ec2:ModifyVolumeAttribute",
+                    "ec2:MonitorInstances",
+                    "ec2:ReplaceIamInstanceProfileAssociation",
+                    "ec2:RevokeSecurityGroupEgress",
+                    "ec2:RevokeSecurityGroupIngress",
+                    "ec2:RunInstances",
+                    "ec2:StartInstances",
+                    "ec2:TerminateInstances",
+                    "elasticloadbalancing:AddTags",
+                    "elasticloadbalancing:CreateListener",
+                    "elasticloadbalancing:CreateLoadBalancer",
+                    "elasticloadbalancing:CreateRule",
+                    "elasticloadbalancing:CreateTargetGroup",
+                    "elasticloadbalancing:DeleteListener",
+                    "elasticloadbalancing:DeleteLoadBalancer",
+                    "elasticloadbalancing:DeleteRule",
+                    "elasticloadbalancing:DeleteTargetGroup",
+                    "elasticloadbalancing:DeregisterTargets",
+                    "elasticloadbalancing:DescribeCapacityReservation",
+                    "elasticloadbalancing:DescribeListenerAttributes",
+                    "elasticloadbalancing:DescribeListeners",
+                    "elasticloadbalancing:DescribeLoadBalancerAttributes",
+                    "elasticloadbalancing:DescribeLoadBalancers",
+                    "elasticloadbalancing:DescribeRules",
+                    "elasticloadbalancing:DescribeTags",
+                    "elasticloadbalancing:DescribeTargetGroupAttributes",
+                    "elasticloadbalancing:DescribeTargetGroups",
+                    "elasticloadbalancing:DescribeTargetHealth",
+                    "elasticloadbalancing:ModifyCapacityReservation",
+                    "elasticloadbalancing:ModifyListener",
+                    "elasticloadbalancing:ModifyListenerAttributes",
+                    "elasticloadbalancing:ModifyLoadBalancerAttributes",
+                    "elasticloadbalancing:ModifyRule",
+                    "elasticloadbalancing:ModifyTargetGroup",
+                    "elasticloadbalancing:ModifyTargetGroupAttributes",
+                    "elasticloadbalancing:RegisterTargets",
+                    "elasticloadbalancing:RemoveTags",
+                    "elasticloadbalancing:SetSecurityGroups",
+                    "events:DeleteRule",
+                    "events:DescribeRule",
+                    "events:ListTagsForResource",
+                    "events:ListTargetsByRule",
+                    "events:PutRule",
+                    "events:PutTargets",
+                    "events:RemoveTargets",
+                    "events:TagResource",
+                    "events:UntagResource",
+                    "kms:CreateGrant",
+                    "kms:DescribeKey",
+                    "kms:GenerateDataKeyWithoutPlaintext",
+                    "kms:ReEncryptFrom",
+                    "kms:ReEncryptTo",
+                    "logs:CreateLogDelivery",
+                    "logs:CreateLogGroup",
+                    "logs:DeleteDataProtectionPolicy",
+                    "logs:DeleteLogGroup",
+                    "logs:DeleteRetentionPolicy",
+                    "logs:DescribeIndexPolicies",
+                    "logs:DescribeLogGroups",
+                    "logs:DescribeResourcePolicies",
+                    "logs:GetDataProtectionPolicy",
+                    "logs:ListTagsForResource",
+                    "logs:PutBearerTokenAuthentication",
+                    "logs:PutDataProtectionPolicy",
+                    "logs:PutIndexPolicy",
+                    "logs:PutResourcePolicy",
+                    "logs:PutRetentionPolicy",
+                    "logs:TagLogGroup",
+                    "logs:TagResource",
+                    "logs:UntagResource",
+                    "route53:AssociateVPCWithHostedZone",
+                    "route53:ChangeResourceRecordSets",
+                    "route53:ChangeTagsForResource",
+                    "route53:CreateHostedZone",
+                    "route53:CreateQueryLoggingConfig",
+                    "route53:DeleteHostedZone",
+                    "route53:DeleteQueryLoggingConfig",
+                    "route53:DisassociateVPCFromHostedZone",
+                    "route53:GetChange",
+                    "route53:GetHostedZone",
+                    "route53:ListHostedZones",
+                    "route53:ListHostedZonesByName",
+                    "route53:ListQueryLoggingConfigs",
+                    "route53:ListResourceRecordSets",
+                    "route53:ListTagsForResource",
+                    "route53:UpdateHostedZoneFeatures",
+                    "s3:CreateBucket",
+                    "s3:CreateBucketMetadataTableConfiguration",
+                    "s3:DeleteBucket",
+                    "s3:DeleteBucketPolicy",
+                    "s3:DeleteObject",
+                    "s3:GetAccelerateConfiguration",
+                    "s3:GetAnalyticsConfiguration",
+                    "s3:GetBucketAbac",
+                    "s3:GetBucketAcl",
+                    "s3:GetBucketCORS",
+                    "s3:GetBucketDefaultStorageClass",
+                    "s3:GetBucketLocation",
+                    "s3:GetBucketLogging",
+                    "s3:GetBucketMetadataTableConfiguration",
+                    "s3:GetBucketNotification",
+                    "s3:GetBucketObjectLockConfiguration",
+                    "s3:GetBucketOwnershipControls",
+                    "s3:GetBucketPolicy",
+                    "s3:GetBucketPublicAccessBlock",
+                    "s3:GetBucketTagging",
+                    "s3:GetBucketVersioning",
+                    "s3:GetBucketWebsite",
+                    "s3:GetEncryptionConfiguration",
+                    "s3:GetIntelligentTieringConfiguration",
+                    "s3:GetInventoryConfiguration",
+                    "s3:GetLifecycleConfiguration",
+                    "s3:GetMetricsConfiguration",
+                    "s3:GetReplicationConfiguration",
+                    "s3:ListBucket",
+                    "s3:ListTagsForResource",
+                    "s3:PutAccelerateConfiguration",
+                    "s3:PutAnalyticsConfiguration",
+                    "s3:PutBucketAbac",
+                    "s3:PutBucketCORS",
+                    "s3:PutBucketDefaultStorageClass",
+                    "s3:PutBucketLogging",
+                    "s3:PutBucketNotification",
+                    "s3:PutBucketObjectLockConfiguration",
+                    "s3:PutBucketOwnershipControls",
+                    "s3:PutBucketPolicy",
+                    "s3:PutBucketPublicAccessBlock",
+                    "s3:PutBucketReplication",
+                    "s3:PutBucketTagging",
+                    "s3:PutBucketVersioning",
+                    "s3:PutBucketWebsite",
+                    "s3:PutEncryptionConfiguration",
+                    "s3:PutIntelligentTieringConfiguration",
+                    "s3:PutInventoryConfiguration",
+                    "s3:PutLifecycleConfiguration",
+                    "s3:PutMetricsConfiguration",
+                    "s3:PutObjectAcl",
+                    "s3:PutObjectLockConfiguration",
+                    "s3:PutReplicationConfiguration",
+                    "s3:TagResource",
+                    "sqs:CreateQueue",
+                    "sqs:DeleteQueue",
+                    "sqs:GetQueueAttributes",
+                    "sqs:GetQueueUrl",
+                    "sqs:ListQueueTags",
+                    "sqs:SetQueueAttributes",
+                    "sqs:TagQueue",
+                    "sqs:UntagQueue",
+                    "ssm:AddTagsToResource",
+                    "ssm:CreateAssociation",
+                    "ssm:DeleteParameter",
+                    "ssm:DescribeAssociation",
+                    "ssm:GetParameter",
+                    "ssm:GetParameters",
+                    "ssm:ListAssociations",
+                    "ssm:ListTagsForResource",
+                    "ssm:PutParameter",
+                    "ssm:RemoveTagsFromResource"
+                  ],
+                  "Resource": "*",
+                  "Condition": {
+                    "StringEquals": {
+                      "aws:RequestedRegion": {
+                        "Ref": "AWS::Region"
+                      }
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "iam:AddRoleToInstanceProfile",
+                    "iam:AttachRolePolicy",
+                    "iam:CreateInstanceProfile",
+                    "iam:CreateRole",
+                    "iam:DeleteInstanceProfile",
+                    "iam:DeleteRole",
+                    "iam:DeleteRolePolicy",
+                    "iam:DetachRolePolicy",
+                    "iam:GetInstanceProfile",
+                    "iam:GetRole",
+                    "iam:GetRolePolicy",
+                    "iam:ListAttachedRolePolicies",
+                    "iam:ListInstanceProfilesForRole",
+                    "iam:ListRolePolicies",
+                    "iam:PutRolePolicy",
+                    "iam:RemoveRoleFromInstanceProfile",
+                    "iam:TagInstanceProfile",
+                    "iam:TagRole",
+                    "iam:UntagRole",
+                    "iam:UpdateAssumeRolePolicy"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${RunPrefix}*"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:instance-profile/${RunPrefix}*"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "iam:PassRole"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${RunPrefix}*"
+                  },
+                  "Condition": {
+                    "StringEquals": {
+                      "iam:PassedToService": "ec2.amazonaws.com"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "iam:CreateServiceLinkedRole"
+                  ],
+                  "Resource": "*",
+                  "Condition": {
+                    "StringEquals": {
+                      "iam:AWSServiceName": "elasticloadbalancing.amazonaws.com"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "LabId",
+            "Value": "LAB-001"
+          },
+          {
+            "Key": "RunId",
+            "Value": {
+              "Ref": "RunId"
+            }
+          },
+          {
+            "Key": "MinimumPhysicalYubiKeys",
+            "Value": "2"
+          }
+        ]
+      }
+    },
+    "LinkCfnRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "RoleName": {
+          "Fn::Sub": "labs-${RunId}-link-cfn"
+        },
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "cloudformation.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "link",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "rolesanywhere:CreateProfile",
+                    "rolesanywhere:CreateTrustAnchor",
+                    "rolesanywhere:DeleteAttributeMapping",
+                    "rolesanywhere:DeleteProfile",
+                    "rolesanywhere:DeleteTrustAnchor",
+                    "rolesanywhere:GetProfile",
+                    "rolesanywhere:GetTrustAnchor",
+                    "rolesanywhere:ListTagsForResource",
+                    "rolesanywhere:PutAttributeMapping",
+                    "rolesanywhere:TagResource"
+                  ],
+                  "Resource": "*",
+                  "Condition": {
+                    "StringEquals": {
+                      "aws:RequestedRegion": {
+                        "Ref": "AWS::Region"
+                      }
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "iam:AddRoleToInstanceProfile",
+                    "iam:CreateInstanceProfile",
+                    "iam:CreatePolicy",
+                    "iam:CreateRole",
+                    "iam:DeleteInstanceProfile",
+                    "iam:DeletePolicy",
+                    "iam:DeletePolicyVersion",
+                    "iam:DeleteRole",
+                    "iam:DeleteRolePolicy",
+                    "iam:GetInstanceProfile",
+                    "iam:GetPolicy",
+                    "iam:GetPolicyVersion",
+                    "iam:GetRole",
+                    "iam:GetRolePolicy",
+                    "iam:ListAttachedRolePolicies",
+                    "iam:ListEntitiesForPolicy",
+                    "iam:ListInstanceProfilesForRole",
+                    "iam:ListPolicyVersions",
+                    "iam:ListRolePolicies",
+                    "iam:PutRolePolicy",
+                    "iam:RemoveRoleFromInstanceProfile",
+                    "iam:TagInstanceProfile",
+                    "iam:TagRole",
+                    "iam:UntagRole",
+                    "iam:UpdateAssumeRolePolicy"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${RunPrefix}*"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/bastion/bastion-pg-*"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:instance-profile/bastion/bastion-pg-*"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/${RunPrefix}*"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "iam:DeleteInstanceProfile",
+                    "iam:DeleteRole",
+                    "iam:DeleteRolePolicy",
+                    "iam:GetInstanceProfile",
+                    "iam:GetRole",
+                    "iam:GetRolePolicy",
+                    "iam:ListAttachedRolePolicies",
+                    "iam:ListInstanceProfilesForRole",
+                    "iam:ListRolePolicies",
+                    "iam:RemoveRoleFromInstanceProfile"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/bastion-pg-*"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:instance-profile/bastion-pg-*"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "iam:GetPolicy",
+                    "iam:GetPolicyVersion"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:iam::aws:policy/*"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "iam:AttachRolePolicy",
+                    "iam:DetachRolePolicy"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${RunPrefix}*"
+                  },
+                  "Condition": {
+                    "ArnLike": {
+                      "iam:PolicyARN": [
+                        {
+                          "Fn::Sub": "arn:${AWS::Partition}:iam::aws:policy/AmazonEC2ReadOnlyAccess"
+                        },
+                        {
+                          "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/${RunPrefix}*"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "iam:PassRole"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${RunPrefix}*"
+                  },
+                  "Condition": {
+                    "StringEquals": {
+                      "iam:PassedToService": "rolesanywhere.amazonaws.com"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "iam:PassRole"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/bastion/bastion-pg-host-*"
+                  },
+                  "Condition": {
+                    "StringEquals": {
+                      "iam:PassedToService": "ec2.amazonaws.com"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "iam:CreateServiceLinkedRole"
+                  ],
+                  "Resource": "*",
+                  "Condition": {
+                    "StringEquals": {
+                      "iam:AWSServiceName": "rolesanywhere.amazonaws.com"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "cloudformation:DescribeStackEvents",
+                    "cloudformation:DescribeStacks",
+                    "cloudformation:GetTemplate",
+                    "cloudformation:ListStackResources"
+                  ],
+                  "Resource": "*"
+                }
+              ]
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "LabId",
+            "Value": "LAB-001"
+          },
+          {
+            "Key": "RunId",
+            "Value": {
+              "Ref": "RunId"
+            }
+          },
+          {
+            "Key": "MinimumPhysicalYubiKeys",
+            "Value": "2"
+          }
+        ]
+      }
+    },
+    "WorkerLogGroup": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/aws/lambda/labs-${RunId}-sweeper"
+        },
+        "RetentionInDays": 14
+      }
+    },
+    "Worker": {
+      "Type": "AWS::Lambda::Function",
+      "DependsOn": "WorkerLogGroup",
+      "Properties": {
+        "FunctionName": {
+          "Fn::Sub": "labs-${RunId}-sweeper"
+        },
+        "Runtime": "python3.12",
+        "Handler": "worker.handler",
+        "Role": {
+          "Fn::GetAtt": [
+            "WorkerRole",
+            "Arn"
+          ]
+        },
+        "Timeout": 840,
+        "MemorySize": 256,
+        "Code": {
+          "S3Bucket": {
+            "Ref": "ControlBucket"
+          },
+          "S3Key": {
+            "Ref": "CodeKey"
+          },
+          "S3ObjectVersion": {
+            "Ref": "CodeVersion"
+          }
+        },
+        "Environment": {
+          "Variables": {
+            "MANIFEST_BUCKET": {
+              "Ref": "ControlBucket"
+            },
+            "MANIFEST_KEY": {
+              "Ref": "ManifestKey"
+            },
+            "MANIFEST_VERSION": {
+              "Ref": "ManifestVersion"
+            },
+            "SWEEPER_STACK_ID": {
+              "Ref": "AWS::StackId"
+            },
+            "SWEEPER_CFN_ROLE_ARN": {
+              "Ref": "SweeperCfnRoleArn"
+            },
+            "WORKLOAD_CFN_ROLE_ARN": {
+              "Fn::GetAtt": [
+                "WorkloadCfnRole",
+                "Arn"
+              ]
+            },
+            "LEASE_SECONDS": "900"
+          }
+        },
+        "Tags": [
+          {
+            "Key": "LabId",
+            "Value": "LAB-001"
+          },
+          {
+            "Key": "RunId",
+            "Value": {
+              "Ref": "RunId"
+            }
+          },
+          {
+            "Key": "MinimumPhysicalYubiKeys",
+            "Value": "2"
+          }
+        ]
+      }
+    },
+    "DeadLetterQueue": {
+      "Type": "AWS::SQS::Queue",
+      "Properties": {
+        "QueueName": {
+          "Fn::Sub": "labs-${RunId}-sweeper-dlq"
+        },
+        "SqsManagedSseEnabled": true,
+        "MessageRetentionPeriod": 1209600,
+        "Tags": [
+          {
+            "Key": "LabId",
+            "Value": "LAB-001"
+          },
+          {
+            "Key": "RunId",
+            "Value": {
+              "Ref": "RunId"
+            }
+          },
+          {
+            "Key": "MinimumPhysicalYubiKeys",
+            "Value": "2"
+          }
+        ]
+      }
+    },
+    "SchedulerRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "RoleName": {
+          "Fn::Sub": "labs-${RunId}-scheduler"
+        },
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "scheduler.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "invoke",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "lambda:InvokeFunction"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "Worker",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "sqs:SendMessage"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "DeadLetterQueue",
+                      "Arn"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "LabId",
+            "Value": "LAB-001"
+          },
+          {
+            "Key": "RunId",
+            "Value": {
+              "Ref": "RunId"
+            }
+          },
+          {
+            "Key": "MinimumPhysicalYubiKeys",
+            "Value": "2"
+          }
+        ]
+      }
+    },
+    "Schedule": {
+      "Type": "AWS::Scheduler::Schedule",
+      "Properties": {
+        "Name": {
+          "Fn::Sub": "labs-${RunId}-sweeper"
+        },
+        "State": "ENABLED",
+        "ScheduleExpression": "rate(5 minutes)",
+        "FlexibleTimeWindow": {
+          "Mode": "OFF"
+        },
+        "Target": {
+          "Arn": {
+            "Fn::GetAtt": [
+              "Worker",
+              "Arn"
+            ]
+          },
+          "RoleArn": {
+            "Fn::GetAtt": [
+              "SchedulerRole",
+              "Arn"
+            ]
+          },
+          "Input": "{\"mode\":\"scheduled\"}",
+          "RetryPolicy": {
+            "MaximumRetryAttempts": 2,
+            "MaximumEventAgeInSeconds": 600
+          },
+          "DeadLetterConfig": {
+            "Arn": {
+              "Fn::GetAtt": [
+                "DeadLetterQueue",
+                "Arn"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "WorkerArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "Worker",
+          "Arn"
+        ]
+      }
+    },
+    "WorkloadCfnRoleArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "WorkloadCfnRole",
+          "Arn"
+        ]
+      }
+    },
+    "ScheduleName": {
+      "Value": {
+        "Ref": "Schedule"
+      }
+    },
+    "DeadLetterQueueUrl": {
+      "Value": {
+        "Ref": "DeadLetterQueue"
+      }
+    },
+    "MinimumPhysicalYubiKeys": {
+      "Value": "2"
+    }
+  }
+}

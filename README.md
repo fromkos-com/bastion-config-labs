@@ -12,6 +12,7 @@ Marketplace subscription. AWS resources a lab creates are billed to you.
 
 | Lab | What it shows |
 |---|---|
+| LAB-001: [`labs/jit-postgresql`](labs/jit-postgresql) | Your AI agent deploys Bastion Config and guides you through a short, approved, read-only database session |
 | LAB-002: [`labs/lambda-postgresql`](labs/lambda-postgresql) | A Lambda, in TypeScript or Rust, deployed from GitHub Actions and connected to PostgreSQL with a certificate and no password |
 
 ## Shared parts
@@ -28,7 +29,7 @@ Pin a full commit SHA, so that a change here reaches you only when you choose it
 ## Rules for everything here
 
 - Fresh, synthetic deployments only. Do not point a lab at a production database.
-- Run a lab from a **private** copy of this repository. Its workflow uses a
+- Run LAB-002 from a **private** copy of this repository. Its workflow uses a
   self-hosted runner inside your VPC, and on a public repository a stranger's
   pull request could run code there.
 - Adding a lab or a client: see [CONTRIBUTING.md](CONTRIBUTING.md).

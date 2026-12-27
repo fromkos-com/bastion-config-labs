@@ -1,0 +1,47 @@
+{
+  "schema_version": "0.1.0",
+  "lab_id": "LAB-001",
+  "aws": {
+    "account_id": "123456789012",
+    "region": "us-east-1",
+    "profile": "evaluation"
+  },
+  "environment": "synthetic-evaluation",
+  "yubikeys": {
+    "declared_available": 2,
+    "compatible_models_confirmed": true
+  },
+  "actors": {
+    "DOMAIN_ADMIN": "domain-admin",
+    "SECURITY_ADMIN": "security-admin",
+    "KEY_ADMIN": "key-admin",
+    "DBA_DIAGNOSTICS": "diagnostics-admin",
+    "INSTALLATION_OWNER": "installation-owner"
+  },
+  "deployment": {
+    "hosted_zone_id": "Z0123456789EXAMPLE",
+    "domain_name": "bastion-lab.example.com",
+    "vpc_id": "vpc-0123456789abcdef0",
+    "public_subnet_ids": [
+      "subnet-0123456789abcdef0",
+      "subnet-0123456789abcdef1"
+    ],
+    "private_subnet_ids": [
+      "subnet-0123456789abcdef2"
+    ],
+    "allowed_cidr": "203.0.113.10/32",
+    "ttl_minutes": 480,
+    "cost_lines": [
+      {
+        "name": "PLACEHOLDER: Bastion Config software, from the listing",
+        "hourly_usd": 0,
+        "source": "https://aws.amazon.com/marketplace/pp/prodview-aca6em34k2q4s"
+      },
+      {
+        "name": "PLACEHOLDER: EC2 instances, from the price page",
+        "hourly_usd": 0,
+        "source": "https://aws.amazon.com/ec2/pricing/on-demand/"
+      }
+    ]
+  }
+}

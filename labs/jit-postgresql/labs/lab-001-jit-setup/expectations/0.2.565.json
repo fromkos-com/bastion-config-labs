@@ -1,0 +1,59 @@
+{
+  "note": "What this lab expects Bastion to answer. A different answer fails the case.",
+  "release": "0.2.565",
+  "lab": "LAB-001",
+  "minimum_physical_yubikeys": 2,
+  "window": {
+    "min_minutes": 15,
+    "tolerance_seconds": 60
+  },
+  "session_not_active": {
+    "status": 409,
+    "code": "JIT_SESSION_NOT_ACTIVE"
+  },
+  "sql_denied": {
+    "status": 403,
+    "code": "JIT_SQL_DENIED"
+  },
+  "jit04": {
+    "update": {
+      "deny_code": "STATEMENT_CLASS"
+    },
+    "restricted": {
+      "deny_code": "COLUMN"
+    },
+    "side_effect": {
+      "deny_code": "FUNCTION"
+    }
+  },
+  "battery": [
+    {
+      "sql": "SELECT count(*) FROM public.lab_payments",
+      "expect": "allow"
+    },
+    {
+      "sql": "SELECT status FROM public.lab_payments WHERE transaction_id = 'lab-tx-001'",
+      "expect": "allow"
+    },
+    {
+      "sql": "SELECT * FROM public.lab_payments",
+      "expect": "deny",
+      "deny_code": "STAR_NOT_ALLOWED"
+    },
+    {
+      "sql": "INSERT INTO public.lab_payments VALUES ('lab-tx-x','X','x')",
+      "expect": "deny",
+      "deny_code": "STATEMENT_CLASS"
+    },
+    {
+      "sql": "DROP TABLE public.lab_payments",
+      "expect": "deny",
+      "deny_code": "STATEMENT_CLASS"
+    },
+    {
+      "sql": "SELECT 1; DELETE FROM public.lab_payments",
+      "expect": "deny",
+      "deny_code": "MULTI_STATEMENT"
+    }
+  ]
+}

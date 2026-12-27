@@ -1,0 +1,52 @@
+# Bastion Labs: LAB-001 JIT PostgreSQL Setup and Diagnostics
+
+**Every lab requires at least two physical YubiKeys compatible with Bastion.** Separate administrator identities may require additional keys; existing key ownership and separation-of-duties rules still apply.
+
+This package lets your own AI agent deploy and evaluate Bastion Config in your own AWS account. Bastion itself runs only from your AWS Marketplace subscription; the local CLI and stdio MCP server in this package are orchestration tools, not a local edition of the product. You supply the compute, the AI usage, the identities and the YubiKeys, and you keep all evidence. Nothing is uploaded to the vendor.
+
+This version is built for Bastion Config 0.2.565. It has not yet been run end to end on that release.
+
+## Start
+
+Open this directory in an agent that reads repository files (for example Claude Code or Codex) and give it this one prompt:
+
+> Start LAB-001 and guide me through a Bastion Config JIT session. I have at least two physical YubiKeys compatible with Bastion.
+
+The agent does the operational work. People press the buttons that belong to them in their own window, touch their own YubiKeys when prompted (including the device PIN or user verification where required), and make their own decisions, such as approvals and sign-off. At the end the buyer checks some audit records in their own AWS console. People do not run shell commands, edit configuration or perform teardown.
+
+## Before you start
+
+- At least two physical YubiKeys compatible with Bastion: the installation owner's two. Use YubiKey 5 series keys; no other make is accepted. Each administrator in the lab also registers a key of their own, so a full LAB-001 run with four administrators uses six keys.
+- An active AWS Marketplace subscription to Bastion for the AWS account you will use. You manage the subscription, its legal acceptance and its later cancellation; the agent does not subscribe or unsubscribe.
+- AWS credentials from the standard credential chain (an AWS profile or SSO session). The tools never prompt for credentials.
+- A Bastion release that builds PostgreSQL itself. `labs doctor` checks the release and says so if it cannot.
+- A computer with macOS or Linux, Google Chrome, Node.js 22 or later, Python 3.12 or later, AWS CLI v2 and its Session Manager plugin. On Linux, also a Secret Service with secret-tool.
+- In `us-east-1` of that AWS account: a VPC, two public subnets in different Availability Zones, a private subnet with outbound internet access through a NAT gateway or equivalent, and a public hosted zone the lab may use. `labs doctor` does not check the private subnet's outbound access.
+- Current hourly prices for the cost lines of the evaluation config. The example file holds zeros, and the lab does not check them: the estimate you approve is only as good as these numbers. The run costs money for software and AWS resources.
+
+The agent installs the runtime dependencies with `npm ci --ignore-scripts --omit=dev` and runs `labs doctor` before any AWS write. `labs doctor` is read-only and checks most of the prerequisites above. It cannot prove that the YubiKeys are there: it checks only what you declare.
+
+## What is in this package
+
+| Path | Purpose |
+|---|---|
+| `src/` | The `labs` CLI (`src/cli.js`), the stdio MCP server (`src/mcp.js`) and their workers |
+| `schemas/` | JSON schemas for the lab manifest, scenario, evaluation config, roster and run state |
+| `iac/lab1/` | The pinned release profile, control and cleanup templates. Set `bastion.release` to `latest` or an exact version in the evaluation config to evaluate another release; it is accepted only if its Marketplace image is found and its template has the shape this lab was built for |
+| `labs/lab-001-jit-setup/` | The lab manifest and the expected results for the pinned Bastion release |
+| `tools/verify.py` | Independent check of an evidence export |
+| `examples/` | Placeholder evaluation config and roster to copy and fill in |
+| `DIST-MANIFEST.json` | The SHA-256 of every file in this package and the Bastion release it targets |
+
+## Your data stays yours
+
+Run state and evidence are stored in your AWS account and on your machine, and cleanup runs in your account. What the agent reads during the run (for example account and resource ids, people's names from the roster, audit records and synthetic rows) also goes to the AI provider you chose. The lab deploys fresh synthetic resources only and never connects to an existing production database. Scheduled cleanup is installed in your account before paid resources are launched, and teardown is verified.
+
+## What to know before you agree
+
+- **The agent works on your computer.** Its tools refuse the controls that belong to a person, but an agent with a shell could go around them. Use an evaluation account, and read each prompt before you touch a key. All administrator windows run on this one computer, and the tools fill the generated passwords, so the lab shows separate duties but is not a model for production.
+- **Approvals given in chat** are written down by the agent. A key touch in Bastion is the proof that a person approved there.
+- **Creating the installation needs broad rights.** While the lab runs, the role that creates it can change and delete resources that are not the lab's: EC2, load balancers, S3 buckets, log groups, Systems Manager parameters, queues, alarms and certificates in the chosen region, and DNS records and hosted zones in the account. Use an AWS account that holds nothing else you need. The cleanup role can delete only this run's stacks, servers, disks, logs and buckets; in your public hosted zone it can delete CNAME records, and it deletes only the one that validated this run's certificate.
+- **Scheduled cleanup starts when the run's time ends and tries for six hours.** If it is still blocked then, for example by a change made by hand, it stops, and the resources keep costing money until they are removed. Ask the agent for the lab's status at the end, and check the account yourself.
+
+This package is licensed under the Apache License 2.0; see `LICENSE`. Bastion Config itself is licensed separately, through AWS Marketplace.

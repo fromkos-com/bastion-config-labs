@@ -1,0 +1,63 @@
+{
+  "note": "Metadata of the public Marketplace buyer artifacts for the pinned release, for the LAB-001 parameter profile. No product source.",
+  "release": "0.2.565",
+  "template_url": "https://bastion-dist-072842666734.s3.us-east-1.amazonaws.com/marketplace/0.2.565/bastion.yaml",
+  "template_sha256": "f0aeac16fd1b9fdc711bf799a860f1be6306b77db6e8435914ade21820009554",
+  "fixed_parameters": {
+    "DataVolumeSnapshotDays": 0,
+    "BackupKmsKey": "false",
+    "HostAccessTrail": "false",
+    "AlbAccessLogDays": 0,
+    "EnableWaf": "false",
+    "AiAssistantConnectors": "None",
+    "JvmMetrics": "false",
+    "WalArchiveBucket": "",
+    "AuditExportBucket": "",
+    "ReuseAuditLogGroup": "false",
+    "AlarmTopicArn": "",
+    "PostgresDatabaseName": "payments",
+    "InstanceType": "t3.small",
+    "PostgresDeployments": "On"
+  },
+  "resource_types": [
+    "AWS::CertificateManager::Certificate",
+    "AWS::CloudWatch::Alarm",
+    "AWS::CloudWatch::Dashboard",
+    "AWS::EC2::Instance",
+    "AWS::EC2::SecurityGroup",
+    "AWS::EC2::SecurityGroupIngress",
+    "AWS::EC2::Volume",
+    "AWS::ElasticLoadBalancingV2::Listener",
+    "AWS::ElasticLoadBalancingV2::ListenerRule",
+    "AWS::ElasticLoadBalancingV2::LoadBalancer",
+    "AWS::ElasticLoadBalancingV2::TargetGroup",
+    "AWS::Events::Rule",
+    "AWS::IAM::InstanceProfile",
+    "AWS::IAM::Role",
+    "AWS::Logs::LogGroup",
+    "AWS::Route53::HostedZone",
+    "AWS::Route53::RecordSet",
+    "AWS::S3::Bucket",
+    "AWS::S3::BucketPolicy",
+    "AWS::SQS::Queue",
+    "AWS::SQS::QueuePolicy",
+    "AWS::SSM::Parameter"
+  ],
+  "template_intrinsics": [
+    "Fn::GetAZs"
+  ],
+  "console_target_group": "ConsoleTargetGroup",
+  "retained": {
+    "WalArchiveBucketResource": "AWS::S3::Bucket",
+    "AuditLogGroup": "AWS::Logs::LogGroup",
+    "DataVolume": "AWS::EC2::Volume"
+  },
+  "out_of_stack_dns": "ACM DNS validation CNAME for DomainName in the buyer hosted zone",
+  "marketplace": {
+    "product_id": "prod-m2fr7p5xhhx2y",
+    "product_code": "5msi6dz4pvlwtx7exbx5g65mt",
+    "ami_by_region": {
+      "us-east-1": "ami-0e37e9fbc0b0b29af"
+    }
+  }
+}

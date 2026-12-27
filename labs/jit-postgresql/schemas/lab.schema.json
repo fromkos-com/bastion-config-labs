@@ -1,0 +1,378 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:bastion-labs:lab:0.1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "name",
+    "version",
+    "deployment",
+    "requirements",
+    "approvals",
+    "objectives",
+    "execution",
+    "evidence",
+    "cleanup",
+    "telemetry",
+    "automation"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^LAB-[0-9]{3}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048
+    },
+    "deployment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "distribution",
+        "bastion_provisioner",
+        "postgres_provisioner",
+        "reuse_compatible_stack",
+        "production_access",
+        "subscription_policy"
+      ],
+      "properties": {
+        "provider": {
+          "const": "aws"
+        },
+        "distribution": {
+          "const": "aws-marketplace"
+        },
+        "bastion_provisioner": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "postgres_provisioner": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "reuse_compatible_stack": {
+          "type": "boolean"
+        },
+        "production_access": {
+          "const": false
+        },
+        "subscription_policy": {
+          "const": "buyer_managed_existing_subscription"
+        }
+      }
+    },
+    "requirements": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "postgres_major",
+        "dataset",
+        "actors",
+        "real_security_key_ceremonies",
+        "standing_dba_credentials",
+        "hardware_security_keys"
+      ],
+      "properties": {
+        "postgres_major": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dataset": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "actors": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        "real_security_key_ceremonies": {
+          "type": "boolean"
+        },
+        "standing_dba_credentials": {
+          "type": "boolean"
+        },
+        "hardware_security_keys": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "minimum_count",
+            "compatibility",
+            "required_for_every_lab",
+            "additional_keys_may_be_required_for_separate_identities",
+            "physical_touches",
+            "statement"
+          ],
+          "properties": {
+            "type": {
+              "const": "physical_yubikey"
+            },
+            "minimum_count": {
+              "type": "integer",
+              "minimum": 2
+            },
+            "compatibility": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            "required_for_every_lab": {
+              "const": true
+            },
+            "additional_keys_may_be_required_for_separate_identities": {
+              "type": "boolean"
+            },
+            "physical_touches": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            "statement": {
+              "const": "Every lab requires at least two physical YubiKeys compatible with Bastion."
+            }
+          }
+        }
+      }
+    },
+    "approvals": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2048
+      }
+    },
+    "objectives": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2048
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runner",
+        "required_cases",
+        "optional_cases",
+        "proposed_window_minutes",
+        "window_requires_release_validation",
+        "query_seconds_limit_target",
+        "synthetic_data_only",
+        "human_handoffs"
+      ],
+      "properties": {
+        "runner": {
+          "type": "null"
+        },
+        "required_cases": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^JIT-[0-9]{2}$"
+          }
+        },
+        "optional_cases": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^JIT-[0-9]{2}$"
+          }
+        },
+        "proposed_window_minutes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "window_requires_release_validation": {
+          "type": "boolean"
+        },
+        "query_seconds_limit_target": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "synthetic_data_only": {
+          "const": true
+        },
+        "human_handoffs": {
+          "const": "prompted_yubikey_touch"
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "storage",
+        "default_result",
+        "artifact_hash",
+        "include_database_rows",
+        "redact_secrets",
+        "required"
+      ],
+      "properties": {
+        "storage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "default_result": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "artifact_hash": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "include_database_rows": {
+          "type": "boolean"
+        },
+        "redact_secrets": {
+          "type": "boolean"
+        },
+        "required": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        }
+      }
+    },
+    "cleanup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required",
+        "approval_scope",
+        "scheduled_in_buyer_account_before_paid_launch",
+        "verify_resources",
+        "delete_reused_stack",
+        "subscription_cancellation"
+      ],
+      "properties": {
+        "required": {
+          "type": "boolean"
+        },
+        "approval_scope": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "scheduled_in_buyer_account_before_paid_launch": {
+          "type": "boolean"
+        },
+        "verify_resources": {
+          "type": "boolean"
+        },
+        "delete_reused_stack": {
+          "type": "boolean"
+        },
+        "subscription_cancellation": {
+          "const": {
+            "operator": "buyer",
+            "agent_action": "none",
+            "lab_completion_gate": false
+          }
+        }
+      }
+    },
+    "telemetry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "upload_to_vendor"
+      ],
+      "properties": {
+        "upload_to_vendor": {
+          "const": false
+        }
+      }
+    },
+    "automation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operator",
+        "human_interaction",
+        "manual_operational_steps",
+        "evidence_sources"
+      ],
+      "properties": {
+        "operator": {
+          "const": "customer-agent"
+        },
+        "human_interaction": {
+          "const": "prompted_yubikey_touch"
+        },
+        "manual_operational_steps": {
+          "const": false
+        },
+        "evidence_sources": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        }
+      }
+    },
+    "guide": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lab_md_sha256",
+        "scenario_sha256"
+      ],
+      "description": "SHA-256 of the buyer-facing LAB.md and scenario.json; labs guide refuses an edited copy.",
+      "properties": {
+        "lab_md_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "scenario_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    }
+  }
+}

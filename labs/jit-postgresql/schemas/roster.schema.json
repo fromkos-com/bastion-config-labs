@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:bastion-labs:roster:0.1.0",
+  "description": "People and time for one LAB-001 run. Names and contact handles only: no key serials, PINs or secrets. Keep it Git-ignored. Every lab requires at least two physical YubiKeys compatible with Bastion.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "lab_id",
+    "people",
+    "window"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "lab_id": {
+      "const": "LAB-001"
+    },
+    "people": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "INSTALLATION_OWNER",
+        "DOMAIN_ADMIN",
+        "SECURITY_ADMIN",
+        "KEY_ADMIN",
+        "DBA_DIAGNOSTICS"
+      ],
+      "properties": {
+        "INSTALLATION_OWNER": {
+          "$ref": "#/$defs/person"
+        },
+        "DOMAIN_ADMIN": {
+          "$ref": "#/$defs/person"
+        },
+        "SECURITY_ADMIN": {
+          "$ref": "#/$defs/person"
+        },
+        "KEY_ADMIN": {
+          "$ref": "#/$defs/person"
+        },
+        "DBA_DIAGNOSTICS": {
+          "$ref": "#/$defs/person"
+        },
+        "BUYER_SIGNOFF": {
+          "$ref": "#/$defs/person"
+        }
+      }
+    },
+    "certificate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "issuer_role",
+        "installer_role"
+      ],
+      "properties": {
+        "issuer_role": {
+          "enum": [
+            "DOMAIN_ADMIN",
+            "SECURITY_ADMIN",
+            "KEY_ADMIN",
+            "DBA_DIAGNOSTICS"
+          ]
+        },
+        "installer_role": {
+          "enum": [
+            "DOMAIN_ADMIN",
+            "SECURITY_ADMIN",
+            "KEY_ADMIN",
+            "DBA_DIAGNOSTICS"
+          ]
+        }
+      }
+    },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end",
+        "all_confirmed"
+      ],
+      "properties": {
+        "start": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+        },
+        "end": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+        },
+        "all_confirmed": {
+          "type": "boolean"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 64
+        }
+      }
+    }
+  },
+  "$defs": {
+    "person": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "physical_yubikeys"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "physical_yubikeys": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "contact": {
+          "type": "string",
+          "maxLength": 120
+        }
+      }
+    }
+  }
+}
