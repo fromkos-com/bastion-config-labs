@@ -1,11 +1,10 @@
 //! Lambda handler containing no Bastion Config SDK or delivery logic.
 //!
-//! `bootstrap` starts rp-sidecar during execution-environment initialization.
-//! The sidecar fetches or restores the mTLS bundle under `/tmp`, then execs
-//! this custom runtime. Warm invocations reuse the process and sealed cache.
+//! `bootstrap` starts rp-sidecar, which writes the certificate files and then
+//! starts this program.
 
 use std::{
-    env, fs,
+    env,
     net::ToSocketAddrs,
     sync::atomic::{AtomicUsize, Ordering},
 };
@@ -26,10 +25,6 @@ async fn main() -> Result<(), Error> {
 async fn handler(_event: LambdaEvent<Value>) -> Result<Value, Error> {
     let invocation = INVOCATIONS.fetch_add(1, Ordering::SeqCst) + 1;
     let cert_dir = env::var("PG_CERT_DIR").unwrap_or_else(|_| "/tmp/bastion-pg/certs".into());
-    let cache_path = env::var("BASTION_CACHE_PATH")
-        .ok()
-        .filter(|value| !value.is_empty())
-        .unwrap_or_else(|| "/tmp/bastion-pg/client-bundle.cache".into());
     let (pg_san, target_user) = parse_target(&required("PG_TARGET")?)?;
     let schema = env::var("PGSCHEMA")
         .or_else(|_| env::var("PG_SCHEMA"))
@@ -125,7 +120,6 @@ async fn handler(_event: LambdaEvent<Value>) -> Result<Value, Error> {
         "lambda": {
             "coldStart": invocation == 1,
             "invocationInEnvironment": invocation,
-            "sealedCachePresent": fs::metadata(&cache_path).is_ok(),
         },
         "session": {
             "connected_as": row.get::<_, String>(0),
