@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:bastion-labs:run:0.1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "revision",
+    "lab_id",
+    "manifest_sha256",
+    "config_sha256",
+    "config",
+    "phase",
+    "created_at",
+    "updated_at",
+    "preflight",
+    "key_interactions",
+    "resources",
+    "cases",
+    "cleanup"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "lab_id": {
+      "const": "LAB-001"
+    },
+    "manifest_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "config_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "config": {
+      "$ref": "urn:bastion-labs:config:0.1.0"
+    },
+    "phase": {
+      "enum": [
+        "created",
+        "preflight_checked"
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "minLength": 20
+    },
+    "updated_at": {
+      "type": "string",
+      "minLength": 20
+    },
+    "preflight": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "result",
+          "detail"
+        ],
+        "properties": {
+          "name": {
+            "enum": [
+              "yubikeys",
+              "actors",
+              "node",
+              "aws_cli",
+              "aws_identity"
+            ]
+          },
+          "result": {
+            "enum": [
+              "passed",
+              "failed",
+              "not_tested"
+            ]
+          },
+          "detail": {
+            "type": "string",
+            "maxLength": 512
+          }
+        }
+      }
+    },
+    "key_interactions": {
+      "type": "array",
+      "maxItems": 0
+    },
+    "resources": {
+      "type": "array",
+      "maxItems": 0
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 9,
+      "maxItems": 9,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "result",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^JIT-0[1-9]$"
+          },
+          "result": {
+            "const": "not_tested"
+          },
+          "evidence": {
+            "type": "array",
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    "cleanup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "result",
+        "resources"
+      ],
+      "properties": {
+        "result": {
+          "const": "not_tested"
+        },
+        "resources": {
+          "type": "array",
+          "maxItems": 0
+        }
+      }
+    }
+  }
+}

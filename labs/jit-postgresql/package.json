@@ -1,0 +1,27 @@
+{
+  "name": "@fromkos/bastion-labs",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Buyer-owned Bastion evaluation runner; every lab requires at least two physical YubiKeys",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "bastion-labs": "./src/cli.js",
+    "bastion-labs-mcp": "./src/mcp.js"
+  },
+  "scripts": {
+    "labs": "node src/deps.js && node src/cli.js",
+    "mcp": "node src/deps.js && node src/mcp.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "ajv": "8.20.0",
+    "fflate": "0.8.3",
+    "playwright-core": "1.65.1",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  }
+}

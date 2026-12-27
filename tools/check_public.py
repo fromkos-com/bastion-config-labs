@@ -24,11 +24,13 @@ RULES = {
     "UUID": r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b",
     "email address": r"\b[\w.%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b",
     "private host": r"\b[\w-]+(?:\.[\w-]+)*\.(?:internal|corp|lan|intranet)\b",
-    "work item id": r"\b(?!(?:LAB|SHA|UTF|ISO|RFC|AES|LICENSE)-)[A-Z]{3,}-\d+\b",
+    "work item id": r"\b(?!(?:LAB|JIT|SHA|UTF|ISO|RFC|AES|BSD|LICENSE)-)[A-Z]{3,}-\d+\b",
 }
 PLACEHOLDERS = re.compile(
     r"123456789012|0{12}"
-    r"|[a-z]+-0123456789abcdef0"
+    # The AWS Marketplace image LAB-001 is built for: public, and named by the listing.
+    r"|ami-0e37e9fbc0b0b29af"
+    r"|[a-z]+-0123456789abcdef[0-9]"
     r"|0{8}-0{4}-0{4}-0{4}-0{12}"
     r"|(?:[\w-]+\.)*example\.internal"
     r"|host\.docker\.internal"

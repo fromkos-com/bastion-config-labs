@@ -1,0 +1,10 @@
+# Run state and evidence stay on this machine, out of Git.
+.runs/
+evidence/
+node_modules/
+# People rosters for labs doctor (names only, still private)
+roster.json
+*.roster.json
+# Your evaluation config: it names your account and network
+/evaluation*.json
+*.evaluation.json

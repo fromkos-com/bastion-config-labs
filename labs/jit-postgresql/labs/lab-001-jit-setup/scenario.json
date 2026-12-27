@@ -1,0 +1,1975 @@
+{
+  "schema_version": "0.1.0",
+  "lab": "LAB-001",
+  "version": "0.5.0",
+  "release": "0.2.565",
+  "minimum_physical_yubikeys": 2,
+  "lab_md": "LAB.md",
+  "note": "Curated journey for the buyer's agent. Person steps (human, human_key) are pressed by the named person in their own window; the guide fills the form (prepare), brings the window forward and verifies. Every lab requires at least two physical YubiKeys compatible with Bastion.",
+  "steps": [
+    {
+      "id": "S01-roster",
+      "title": "Name one person per role and agree a time window",
+      "kind": "ai",
+      "performer": "agent",
+      "tools": [],
+      "instruction": "Ask the buyer for one named person per role (installation owner, Domain Admin, Security Admin, Key Admin, DBA, buyer sign-off) and a time window everyone confirms. The lab needs at least two physical YubiKeys: the installation owner registers two, and each administrator registers their own, so a full run uses the owner's two keys plus one per administrator. Name the certificate issuer (Key Admin) and installer (Domain Admin): two different people. Write roster.json (the package .gitignore keeps it out of Git); names only, no key serials or PINs.",
+      "flow": "cli",
+      "runner_step": "doctor",
+      "expected": {
+        "file": "roster.json"
+      },
+      "evidence": [
+        "roster.json (names only, Git-ignored)"
+      ],
+      "on_mismatch": "stop"
+    },
+    {
+      "id": "S02-doctor",
+      "title": "Check prerequisites before anything is written to AWS",
+      "kind": "script",
+      "performer": "cli",
+      "command": "labs doctor --config <evaluation.json> --roster roster.json",
+      "instruction": "Explain each failed check and its fix in plain words. Do not continue until the result is pass.",
+      "flow": "cli",
+      "runner_step": "doctor",
+      "expected": {
+        "json": {
+          "field": "result",
+          "equals": "pass"
+        }
+      },
+      "evidence": [
+        "<state-root>/doctor/<config digest>.json"
+      ],
+      "on_mismatch": "stop"
+    },
+    {
+      "id": "S03-plan",
+      "title": "Plan the run and present the review",
+      "kind": "script",
+      "performer": "cli",
+      "command": "labs up lab-001 --config <evaluation.json>",
+      "flow": "up",
+      "runner_step": "plan",
+      "expected": {
+        "runner_line": "waiting: approval"
+      },
+      "evidence": [
+        "APPROVAL-run-<digest>.md"
+      ],
+      "on_mismatch": "stop"
+    },
+    {
+      "id": "S04-run-review",
+      "title": "Approve deployment, cleanup, cost and TTL",
+      "kind": "human",
+      "performer": "person",
+      "role": "BUYER",
+      "instruction": "Show the buyer the review file. Only after they say yes in chat, run labs approve <digest>.",
+      "flow": "up",
+      "runner_step": "approval",
+      "expected": {
+        "step_state": "done"
+      },
+      "evidence": [
+        "approval record (person_in_chat_recorded_by_agent)"
+      ],
+      "on_mismatch": "pause"
+    },
+    {
+      "id": "S05-deploy",
+      "title": "Deploy the control, scheduled cleanup and Bastion workload",
+      "kind": "script",
+      "performer": "cli",
+      "command": "labs up",
+      "flow": "up",
+      "runner_step": "bound",
+      "expected": {
+        "step_state": "done"
+      },
+      "evidence": [
+        "CloudFormation stack events",
+        "sweeper verification probe"
+      ],
+      "timeout_minutes": 60,
+      "on_mismatch": "stop"
+    },
+    {
+      "id": "S06-owner-keys",
+      "title": "Register and verify both installation YubiKeys",
+      "kind": "human_key",
+      "performer": "person",
+      "role": "INSTALLATION_OWNER",
+      "instruction": "In your window (its title starts with [Installation Owner]), register the first YubiKey, then the second. Each key is touched twice: once to register it, once to verify it; enter its PIN when the browser asks. When Bastion asks, press Download recovery file, keep the file yourself and do not give it to the guide; setup does not finish without it. Decide yourself whether to accept any licence Bastion shows. Afterwards tell the guide how many keys you registered; the guide records your answer if its tools could not see the second prompt.",
+      "highlight": {
+        "window": "INSTALLATION_OWNER",
+        "control": "key_1_register"
+      },
+      "flow": "up",
+      "runner_step": "setup",
+      "expected": {
+        "step_state": "done"
+      },
+      "evidence": [
+        "audit INSTALLATION_SETUP with setup.unlockKeys 2",
+        "person-only ledger owner_key entries"
+      ],
+      "timeout_minutes": 30,
+      "on_mismatch": "pause"
+    },
+    {
+      "id": "S07-activation",
+      "title": "Fill the domain activation form for the installation owner",
+      "kind": "ai",
+      "performer": "agent",
+      "instruction": "Fill the domain activation form with the values you show the installation owner. Submit it only after the owner says yes in chat; Bastion then restarts sealed. If labs up waits for the owner's key count, ask the owner and record their answer with labs up --owner-keys <n>.",
+      "tools": [
+        "installation_status",
+        "console_controls",
+        "console_action"
+      ],
+      "flow": "up",
+      "runner_step": "setup",
+      "expected": {
+        "audit_event": {
+          "event_type": "DOMAIN_CONFIGURE",
+          "actor_role": "INSTALLATION_OWNER"
+        }
+      },
+      "evidence": [
+        "audit DOMAIN_CONFIGURE",
+        "agent action log"
+      ],
+      "on_mismatch": "pause"
+    },
+    {
+      "id": "S08-unlock",
+      "title": "Unlock Bastion after the domain-activation restart",
+      "kind": "human_key",
+      "performer": "person",
+      "role": "INSTALLATION_OWNER",
+      "instruction": "After the activation restart, touch one of your two YubiKeys in your window to unlock Bastion. The guide then signs you in with the stored password; you do not type it.",
+      "highlight": {
+        "window": "INSTALLATION_OWNER",
+        "control": "key_unlock"
+      },
+      "flow": "up",
+      "runner_step": "unlocked",
+      "expected": {
+        "step_state": "done"
+      },
+      "evidence": [
+        "audit INSTALLATION_UNLOCK",
+        "person-only ledger owner_key:unlock"
+      ],
+      "on_mismatch": "pause"
+    },
+    {
+      "id": "S09-domain",
+      "title": "Create the evaluation domain under the private zone",
+      "kind": "human",
+      "performer": "person",
+      "role": "INSTALLATION_OWNER",
+      "instruction": "In the Default Domain press Add domain. The guide fills the form: the domain name and its distinguished name under the private zone. Leave Address empty: Bastion stores 127.0.0.1, the same as its own default domain. Check it and press the form's create button yourself.",
+      "highlight": {
+        "window": "INSTALLATION_OWNER",
+        "control": "create_submit"
+      },
+      "flow": "up",
+      "runner_step": "domain",
+      "expected": {
+        "audit_event": {
+          "event_type": "DOMAIN_CREATE",
+          "actor_role": "INSTALLATION_OWNER"
+        }
+      },
+      "evidence": [
+        "audit DOMAIN_CREATE"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Add domain",
+        "press": "the form's create button",
+        "forms": [
+          [
+            {
+              "name": "Name",
+              "css": "input[name=\"name\"]:visible",
+              "value": "payments-lab"
+            },
+            {
+              "name": "Distinguished Name (DN)",
+              "css": "input[name=\"dn\"]:visible",
+              "value": "{dn}"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "S10-domain-admin",
+      "title": "Create the Domain Admin",
+      "kind": "human",
+      "performer": "person",
+      "role": "INSTALLATION_OWNER",
+      "instruction": "Enter the new domain, open Admins and press Add. The guide fills the Domain Admin: name, a synthetic e-mail and an initial password from the secret store. Check it and press the form's create button yourself.",
+      "highlight": {
+        "window": "INSTALLATION_OWNER",
+        "control": "create_submit"
+      },
+      "flow": "up",
+      "runner_step": "domain",
+      "expected": {
+        "audit_event": {
+          "event_type": "ADMIN_CREATE",
+          "actor_role": "INSTALLATION_OWNER"
+        }
+      },
+      "evidence": [
+        "audit ADMIN_CREATE"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Add, on the Admins tab of the new domain",
+        "press": "the form's create button",
+        "forms": [
+          [
+            {
+              "name": "Name",
+              "css": "input[name=\"name\"]:visible",
+              "value": "lab01-da"
+            },
+            {
+              "name": "Email",
+              "css": "input[name=\"email\"]:visible",
+              "value": "lab01-da@example.com"
+            },
+            {
+              "name": "Initial password",
+              "css": "input[name=\"pwd\"]:visible",
+              "secret": "DOMAIN_ADMIN:initial"
+            },
+            {
+              "name": "Role",
+              "css": "input[name=\"role\"][value=\"D\"]:visible",
+              "do": "check"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "S11-enrol-domain-admin",
+      "title": "Domain Admin first sign-in and key registration",
+      "kind": "human_key",
+      "performer": "person",
+      "role": "DOMAIN_ADMIN",
+      "instruction": "In your window (its title starts with [Domain Admin] and it has a coloured bar at the top), press Submit when the guide has filled your name and initial password. On the next page the guide fills your new password too: press Submit, do not type a password yourself. Then, on your home page, press \"Register a security key\" under Needs you and touch your own YubiKey.",
+      "flow": "up",
+      "runner_step": "domain",
+      "expected": {
+        "audit_event": {
+          "event_type": "WEBAUTHN_REG_FINISH",
+          "actor_role": "DOMAIN_ADMIN"
+        }
+      },
+      "evidence": [
+        "audit AUTH_PASSWORD_RESET",
+        "audit WEBAUTHN_REG_FINISH"
+      ],
+      "timeout_minutes": 20,
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Bastion's sign-in page, already open in this window",
+        "press": "Submit",
+        "forms": [
+          [
+            {
+              "name": "Name",
+              "css": "input[name=\"login\"]:visible",
+              "value": "lab01-da"
+            },
+            {
+              "name": "Password",
+              "css": "input[name=\"pwd\"]:visible",
+              "secret": "DOMAIN_ADMIN:initial"
+            }
+          ],
+          [
+            {
+              "name": "Current password",
+              "css": "#reset-current-password",
+              "secret": "DOMAIN_ADMIN:initial"
+            },
+            {
+              "name": "New password",
+              "css": "#reset-new-password",
+              "secret": "DOMAIN_ADMIN:password"
+            },
+            {
+              "name": "New password confirmation",
+              "css": "#reset-new-password-confirmation",
+              "secret": "DOMAIN_ADMIN:password"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "S12-security-admin",
+      "title": "Create the Security Admin",
+      "kind": "human",
+      "performer": "person",
+      "role": "DOMAIN_ADMIN",
+      "instruction": "In your domain open Admins and press Add. Check the Security Admin the guide filled in (name, synthetic e-mail, initial password) and press the form's create button yourself.",
+      "highlight": {
+        "window": "DOMAIN_ADMIN",
+        "control": "create_submit"
+      },
+      "flow": "up",
+      "runner_step": "domain",
+      "expected": {
+        "audit_event": {
+          "event_type": "ADMIN_CREATE",
+          "actor_role": "DOMAIN_ADMIN"
+        }
+      },
+      "evidence": [
+        "audit ADMIN_CREATE"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Add, on the Admins tab",
+        "press": "the form's create button",
+        "forms": [
+          [
+            {
+              "name": "Name",
+              "css": "input[name=\"name\"]:visible",
+              "value": "lab01-sa"
+            },
+            {
+              "name": "Email",
+              "css": "input[name=\"email\"]:visible",
+              "value": "lab01-sa@example.com"
+            },
+            {
+              "name": "Initial password",
+              "css": "input[name=\"pwd\"]:visible",
+              "secret": "SECURITY_ADMIN:initial"
+            },
+            {
+              "name": "Role",
+              "css": "input[name=\"role\"][value=\"S\"]:visible",
+              "do": "check"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "S13-enrol-security-admin",
+      "title": "Security Admin first sign-in and key registration",
+      "kind": "human_key",
+      "performer": "person",
+      "role": "SECURITY_ADMIN",
+      "instruction": "In your window (its title starts with [Security Admin] and it has a coloured bar at the top), press Submit when the guide has filled your name and initial password. On the next page the guide fills your new password too: press Submit, do not type a password yourself. Then, on your home page, press \"Register a security key\" under Needs you and touch your own YubiKey.",
+      "flow": "up",
+      "runner_step": "domain",
+      "expected": {
+        "audit_event": {
+          "event_type": "WEBAUTHN_REG_FINISH",
+          "actor_role": "SECURITY_ADMIN"
+        }
+      },
+      "evidence": [
+        "audit AUTH_PASSWORD_RESET",
+        "audit WEBAUTHN_REG_FINISH"
+      ],
+      "timeout_minutes": 20,
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Bastion's sign-in page, already open in this window",
+        "press": "Submit",
+        "forms": [
+          [
+            {
+              "name": "Name",
+              "css": "input[name=\"login\"]:visible",
+              "value": "lab01-sa"
+            },
+            {
+              "name": "Password",
+              "css": "input[name=\"pwd\"]:visible",
+              "secret": "SECURITY_ADMIN:initial"
+            }
+          ],
+          [
+            {
+              "name": "Current password",
+              "css": "#reset-current-password",
+              "secret": "SECURITY_ADMIN:initial"
+            },
+            {
+              "name": "New password",
+              "css": "#reset-new-password",
+              "secret": "SECURITY_ADMIN:password"
+            },
+            {
+              "name": "New password confirmation",
+              "css": "#reset-new-password-confirmation",
+              "secret": "SECURITY_ADMIN:password"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "S14-key-and-dba",
+      "title": "Create the Key Admin and the DBA",
+      "kind": "human",
+      "performer": "person",
+      "role": "SECURITY_ADMIN",
+      "instruction": "In your own window open Key admins and press Add, then DBA admins and Add DBA admin. The guide fills each form (name, synthetic e-mail, initial password). Check each and press the form's create button yourself; call the guide for the second one.",
+      "highlight": {
+        "window": "SECURITY_ADMIN",
+        "control": "create_submit"
+      },
+      "flow": "up",
+      "runner_step": "domain",
+      "expected": {
+        "audit_event": {
+          "event_type": "ADMIN_CREATE",
+          "actor_role": "SECURITY_ADMIN"
+        }
+      },
+      "evidence": [
+        "audit ADMIN_CREATE"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Add, on the Key admins tab, then Add DBA admin on the DBA admins tab",
+        "press": "the form's create button",
+        "forms": [
+          [
+            {
+              "name": "Name",
+              "css": "#dba-admin-name",
+              "value": "lab01-dba"
+            },
+            {
+              "name": "Email",
+              "css": "#dba-admin-email",
+              "value": "lab01-dba@example.com"
+            },
+            {
+              "name": "Initial password",
+              "css": "#dba-admin-password",
+              "secret": "DBA_DIAGNOSTICS:initial"
+            }
+          ],
+          [
+            {
+              "name": "Name",
+              "css": "input[name=\"name\"]:visible",
+              "value": "lab01-ka"
+            },
+            {
+              "name": "Email",
+              "css": "input[name=\"email\"]:visible",
+              "value": "lab01-ka@example.com"
+            },
+            {
+              "name": "Initial password",
+              "css": "input[name=\"pwd\"]:visible",
+              "secret": "KEY_ADMIN:initial"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "S15-enrol-key-admin",
+      "title": "Key Admin first sign-in and key registration",
+      "kind": "human_key",
+      "performer": "person",
+      "role": "KEY_ADMIN",
+      "instruction": "In your window (its title starts with [Key Admin] and it has a coloured bar at the top), press Submit when the guide has filled your name and initial password. On the next page the guide fills your new password too: press Submit, do not type a password yourself. Then, on your home page, press \"Register a security key\" under Needs you and touch your own YubiKey.",
+      "flow": "up",
+      "runner_step": "domain",
+      "expected": {
+        "audit_event": {
+          "event_type": "WEBAUTHN_REG_FINISH",
+          "actor_role": "KEY_ADMIN"
+        }
+      },
+      "evidence": [
+        "audit AUTH_PASSWORD_RESET",
+        "audit WEBAUTHN_REG_FINISH"
+      ],
+      "timeout_minutes": 20,
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Bastion's sign-in page, already open in this window",
+        "press": "Submit",
+        "forms": [
+          [
+            {
+              "name": "Name",
+              "css": "input[name=\"login\"]:visible",
+              "value": "lab01-ka"
+            },
+            {
+              "name": "Password",
+              "css": "input[name=\"pwd\"]:visible",
+              "secret": "KEY_ADMIN:initial"
+            }
+          ],
+          [
+            {
+              "name": "Current password",
+              "css": "#reset-current-password",
+              "secret": "KEY_ADMIN:initial"
+            },
+            {
+              "name": "New password",
+              "css": "#reset-new-password",
+              "secret": "KEY_ADMIN:password"
+            },
+            {
+              "name": "New password confirmation",
+              "css": "#reset-new-password-confirmation",
+              "secret": "KEY_ADMIN:password"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "S16-enrol-dba-diagnostics",
+      "title": "DBA first sign-in and key registration",
+      "kind": "human_key",
+      "performer": "person",
+      "role": "DBA_DIAGNOSTICS",
+      "instruction": "In your window (its title starts with [DBA Admin] and it has a coloured bar at the top), press Submit when the guide has filled your name and initial password. On the next page the guide fills your new password too: press Submit, do not type a password yourself. Then, on your home page, press \"Register a security key\" under Needs you and touch your own YubiKey.",
+      "flow": "up",
+      "runner_step": "domain",
+      "expected": {
+        "audit_event": {
+          "event_type": "WEBAUTHN_REG_FINISH",
+          "actor_role": "DBA_DIAGNOSTICS"
+        }
+      },
+      "evidence": [
+        "audit AUTH_PASSWORD_RESET",
+        "audit WEBAUTHN_REG_FINISH"
+      ],
+      "timeout_minutes": 20,
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Bastion's sign-in page, already open in this window",
+        "press": "Submit",
+        "forms": [
+          [
+            {
+              "name": "Name",
+              "css": "input[name=\"login\"]:visible",
+              "value": "lab01-dba"
+            },
+            {
+              "name": "Password",
+              "css": "input[name=\"pwd\"]:visible",
+              "secret": "DBA_DIAGNOSTICS:initial"
+            }
+          ],
+          [
+            {
+              "name": "Current password",
+              "css": "#reset-current-password",
+              "secret": "DBA_DIAGNOSTICS:initial"
+            },
+            {
+              "name": "New password",
+              "css": "#reset-new-password",
+              "secret": "DBA_DIAGNOSTICS:password"
+            },
+            {
+              "name": "New password confirmation",
+              "css": "#reset-new-password-confirmation",
+              "secret": "DBA_DIAGNOSTICS:password"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "S17-bind-domain",
+      "title": "Bind the evaluation domain to the run",
+      "kind": "script",
+      "performer": "cli",
+      "command": "labs up --domain <uuid>",
+      "flow": "up",
+      "runner_step": "domain",
+      "expected": {
+        "step_state": "done"
+      },
+      "evidence": [
+        "run state domain_uuid"
+      ],
+      "on_mismatch": "stop"
+    },
+    {
+      "id": "S18-domain-label",
+      "title": "Set the evaluation domain's registration label",
+      "kind": "human",
+      "performer": "person",
+      "role": "DOMAIN_ADMIN",
+      "instruction": "On your domain dashboard, check the registration label the guide prepared and press Set label yourself. The dashboard lists every step a PostgreSQL deployment still needs (deployment record, registration label, SERVER certificate issue and install) and each admin also finds their own step under Needs you; the guide follows that list.",
+      "flow": "up",
+      "runner_step": "link_plan",
+      "expected": {
+        "audit_event": {
+          "event_type": "RP_LABEL_SET",
+          "actor_role": "DOMAIN_ADMIN"
+        }
+      },
+      "evidence": [
+        "audit RP_LABEL_SET"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "the domain dashboard",
+        "press": "Set label",
+        "forms": [
+          [
+            {
+              "name": "Registration label",
+              "css": "#rp-label-input",
+              "value": "payments-lab"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "S19-server-cert-issue",
+      "title": "Issue the domain SERVER certificate",
+      "kind": "human",
+      "performer": "person",
+      "role": "KEY_ADMIN",
+      "instruction": "Open Certificates and press Create certificate. The guide fills a SERVER certificate for the domain: Owner \"Bastion Lab team\", Purpose \"TLS for the synthetic payments database of LAB-001\", Organization \"Bastion Lab\", Country United States. Check it and press Create yourself. Creating a certificate asks for no key. It also creates the domain CA. A different person installs it.",
+      "highlight": {
+        "window": "KEY_ADMIN",
+        "control": "certificate_issue"
+      },
+      "flow": "up",
+      "runner_step": "link_plan",
+      "expected": {
+        "audit_event": {
+          "event_type": "CERT_CREATE",
+          "actor_role": "KEY_ADMIN"
+        }
+      },
+      "evidence": [
+        "audit CERT_CREATE"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Create certificate",
+        "press": "Create",
+        "go": [
+          "a:has-text(\"Certificates\")"
+        ],
+        "forms": [
+          [
+            {
+              "name": "Owner",
+              "css": "input[name=\"owner\"]:visible",
+              "value": "Bastion Lab team"
+            },
+            {
+              "name": "Purpose",
+              "css": "input[name=\"purpose\"]:visible",
+              "value": "TLS for the synthetic payments database of LAB-001"
+            },
+            {
+              "name": "Organization",
+              "css": "input[name=\"organization\"]:visible",
+              "value": "Bastion Lab"
+            },
+            {
+              "name": "Country",
+              "css": "select[name=\"country\"]:visible",
+              "value": "US",
+              "do": "select"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "S20-server-cert-install",
+      "title": "Install the domain CA and SERVER certificate",
+      "kind": "human",
+      "performer": "person",
+      "role": "DOMAIN_ADMIN",
+      "instruction": "Open Certificates. The guide ticks the domain CA and the SERVER certificate; press Install yourself. Installing asks for no key. Bastion does not build PostgreSQL until it is installed.",
+      "highlight": {
+        "window": "DOMAIN_ADMIN",
+        "control": "certificates_install_selected"
+      },
+      "flow": "up",
+      "runner_step": "link_plan",
+      "expected": {
+        "audit_event": {
+          "event_type": "CERT_INSTALL",
+          "actor_role": "DOMAIN_ADMIN"
+        }
+      },
+      "evidence": [
+        "audit CERT_INSTALL"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Certificates",
+        "press": "Install",
+        "go": [
+          "a:has-text(\"Certificates\")"
+        ],
+        "forms": [
+          [
+            {
+              "name": "The domain CA and the SERVER certificate",
+              "css": "input[name^=\"sel-\"]:visible",
+              "do": "check_all"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "S21-pg-deployment",
+      "title": "Create the PostgreSQL deployment record",
+      "kind": "human",
+      "performer": "person",
+      "role": "DOMAIN_ADMIN",
+      "instruction": "Check the prepared PostgreSQL deployment record (named by the domain's DN, port 5432, the port PostgreSQL listens on) and press Create yourself. An import from another database is not part of this lab.",
+      "highlight": {
+        "window": "DOMAIN_ADMIN",
+        "control": "create_submit"
+      },
+      "flow": "up",
+      "runner_step": "link_plan",
+      "expected": {
+        "audit_event": {
+          "event_type": "PG_DEPLOYMENT_CREATE",
+          "actor_role": "DOMAIN_ADMIN"
+        }
+      },
+      "evidence": [
+        "audit PG_DEPLOYMENT_CREATE"
+      ],
+      "on_mismatch": "pause"
+    },
+    {
+      "id": "S22-pg-hosts-address",
+      "title": "Say where PostgreSQL hosts reach Bastion",
+      "kind": "human",
+      "performer": "person",
+      "role": "INSTALLATION_OWNER",
+      "instruction": "In the Default Domain, open License and check the address the guide prepared under PostgreSQL hosts, at the end of the page: the private name of the Bastion host and its client security group, both from this run's workload stack (the CLI prints them). Press Save yourself.",
+      "highlight": {
+        "window": "INSTALLATION_OWNER",
+        "control": "pg_hosts_address_save"
+      },
+      "flow": "up",
+      "runner_step": "link_plan",
+      "expected": {
+        "audit_event": {
+          "event_type": "PG_AGENT_ADDRESS_SET",
+          "actor_role": "INSTALLATION_OWNER"
+        }
+      },
+      "evidence": [
+        "audit PG_AGENT_ADDRESS_SET"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "License, from your name in the top bar of the Default Domain",
+        "press": "Save",
+        "go": [
+          "[data-testid=\"identity-trigger\"]",
+          "a:has-text(\"License\")"
+        ],
+        "forms": [
+          [
+            {
+              "name": "Address",
+              "css": "#pg-agent-address-input",
+              "value": "{app_address}"
+            },
+            {
+              "name": "Security group",
+              "css": "#pg-agent-security-group-input",
+              "value": "{client_security_group}"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "S23-aws-link",
+      "title": "Link this AWS account to the evaluation domain",
+      "kind": "human",
+      "performer": "person",
+      "role": "SECURITY_ADMIN",
+      "instruction": "Under Deploy, AWS accounts, check the account number the guide prepared and press Link yourself, then Download template. The template is a CloudFormation file and holds no secret; the guide passes it to the CLI. The link has created nothing in AWS yet.",
+      "highlight": {
+        "window": "SECURITY_ADMIN",
+        "control": "aws_link_create"
+      },
+      "flow": "up",
+      "runner_step": "link_plan",
+      "expected": {
+        "audit_event": {
+          "event_type": "AWS_LINK_CREATE",
+          "actor_role": "SECURITY_ADMIN"
+        }
+      },
+      "evidence": [
+        "audit AWS_LINK_CREATE",
+        "person-only ledger aws_link_create"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Deploy, AWS accounts",
+        "press": "Link, then Download template",
+        "go": [
+          "a:has-text(\"Deploy\")",
+          "[data-testid=\"aws-link-add\"]"
+        ],
+        "forms": [
+          [
+            {
+              "name": "AWS account id",
+              "css": "[data-testid=\"aws-link-account\"]",
+              "value": "{account}"
+            },
+            {
+              "name": "Region",
+              "css": "[data-testid=\"aws-link-region\"]",
+              "value": "{region}"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "S24-link-plan",
+      "title": "Check the link template and present the review",
+      "kind": "script",
+      "performer": "cli",
+      "command": "labs up --link-template <file>",
+      "flow": "up",
+      "runner_step": "link_plan",
+      "expected": {
+        "runner_line": "waiting: approval"
+      },
+      "evidence": [
+        "APPROVAL-link-<digest>.md"
+      ],
+      "on_mismatch": "stop"
+    },
+    {
+      "id": "S25-link-review",
+      "title": "Approve the exact AWS account link",
+      "kind": "human",
+      "performer": "person",
+      "role": "BUYER",
+      "instruction": "Show the buyer the link review: the roles it creates, what it lets Bastion do (PostgreSQL stacks only, each approved with a key), and how it is removed. Only after they say yes in chat, run labs approve <digest>.",
+      "flow": "up",
+      "runner_step": "link_approval",
+      "expected": {
+        "step_state": "done"
+      },
+      "evidence": [
+        "APPROVAL-link-<digest>.md",
+        "approval record"
+      ],
+      "on_mismatch": "pause"
+    },
+    {
+      "id": "S26-link-stack",
+      "title": "Teach the scheduled cleanup about the link, then create it",
+      "kind": "script",
+      "performer": "cli",
+      "command": "labs up",
+      "flow": "up",
+      "runner_step": "link_stack",
+      "expected": {
+        "step_state": "done"
+      },
+      "evidence": [
+        "sweeper verification probe",
+        "CloudFormation stack events"
+      ],
+      "timeout_minutes": 20,
+      "on_mismatch": "stop"
+    },
+    {
+      "id": "S27-link-outputs",
+      "title": "Give Bastion the link's outputs",
+      "kind": "human",
+      "performer": "person",
+      "role": "SECURITY_ADMIN",
+      "instruction": "Press Paste outputs on the linked account. The guide pastes the five values of the link's stack; check them and press Save yourself. Bastion then signs in to the account through the link by itself and says it works.",
+      "highlight": {
+        "window": "SECURITY_ADMIN",
+        "control": "aws_link_check"
+      },
+      "flow": "up",
+      "runner_step": "pg_create",
+      "expected": {
+        "audit_event": {
+          "event_type": "AWS_LINK_OUTPUTS_SET",
+          "actor_role": "SECURITY_ADMIN"
+        }
+      },
+      "evidence": [
+        "audit AWS_LINK_OUTPUTS_SET"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Paste outputs",
+        "press": "Save",
+        "go": [
+          "[data-testid=\"aws-link-paste\"]"
+        ],
+        "forms": [
+          [
+            {
+              "name": "Stack outputs",
+              "css": "[data-testid=\"aws-link-outputs\"]",
+              "value": "{link_outputs}"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "S28-link-activate",
+      "title": "Activate the AWS account link",
+      "kind": "human_key",
+      "performer": "person",
+      "role": "DOMAIN_ADMIN",
+      "instruction": "Under Deploy, AWS accounts, compare the account number and press Activate yourself; touch your YubiKey when asked. A different person made the link.",
+      "highlight": {
+        "window": "DOMAIN_ADMIN",
+        "control": "aws_link_activate"
+      },
+      "flow": "up",
+      "runner_step": "pg_create",
+      "expected": {
+        "audit_event": {
+          "event_type": "AWS_LINK_ACTIVATE",
+          "actor_role": "DOMAIN_ADMIN"
+        }
+      },
+      "evidence": [
+        "audit AWS_LINK_ACTIVATE",
+        "person-only ledger aws_link_activate"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Deploy runs",
+        "press": "Activate, then touch your key",
+        "go": [
+          "a:text-is(\"Deploy runs\")"
+        ],
+        "ready": "[data-testid=\"aws-link-activate\"]",
+        "reload": true
+      }
+    },
+    {
+      "id": "S29-pg-create",
+      "title": "Ask Bastion for the PostgreSQL deployment",
+      "kind": "human",
+      "performer": "person",
+      "role": "DOMAIN_ADMIN",
+      "instruction": "Under Deploy, PostgreSQL deployments, press Create PostgreSQL deployment. Check the prepared form: the name payments (the database gets the same name), this AWS account, a private subnet, size small. Press Prepare the change yourself. Nothing is created yet.",
+      "highlight": {
+        "window": "DOMAIN_ADMIN",
+        "control": "pg_stack_create"
+      },
+      "flow": "up",
+      "runner_step": "pg_create",
+      "expected": {
+        "audit_event": {
+          "event_type": "PG_STACK_CREATE",
+          "actor_role": "DOMAIN_ADMIN"
+        }
+      },
+      "evidence": [
+        "audit PG_STACK_CREATE",
+        "person-only ledger pg_stack_create"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Create PostgreSQL deployment",
+        "press": "Prepare the change",
+        "go": [
+          "a:text-is(\"Deploy runs\")"
+        ],
+        "forms": [
+          [
+            {
+              "name": "Name",
+              "css": "#pg-stack-name",
+              "value": "payments"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "S30-pg-approve",
+      "title": "Approve the prepared PostgreSQL change",
+      "kind": "human_key",
+      "performer": "person",
+      "role": "DOMAIN_ADMIN",
+      "instruction": "Read the change Bastion prepared: every AWS resource it will create. Press Approve and create yourself and touch your YubiKey. The same approval covers the enrollment of the new host: Bastion admits only the instance AWS reports for this stack.",
+      "highlight": {
+        "window": "DOMAIN_ADMIN",
+        "control": "pg_stack_approve"
+      },
+      "flow": "up",
+      "runner_step": "pg_create",
+      "expected": {
+        "audit_event": {
+          "event_type": "PG_STACK_APPROVE",
+          "actor_role": "DOMAIN_ADMIN"
+        }
+      },
+      "evidence": [
+        "audit PG_STACK_APPROVE",
+        "audit PG_STACK_HOST_ENROLLED",
+        "person-only ledger pg_stack_approve"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Deploy runs",
+        "press": "Approve and create, then touch your key",
+        "go": [
+          "a:text-is(\"Deploy runs\")"
+        ],
+        "ready": "[data-testid=\"pg-stack-approve\"]"
+      }
+    },
+    {
+      "id": "S31-pg-ready",
+      "title": "Wait until PostgreSQL is built",
+      "kind": "script",
+      "performer": "cli",
+      "command": "labs up",
+      "flow": "up",
+      "runner_step": "pg_create",
+      "expected": {
+        "step_state": "done"
+      },
+      "evidence": [
+        "PostgreSQL resources in the run inventory",
+        "audit PG_STACK_HOST_ENROLLED"
+      ],
+      "timeout_minutes": 45,
+      "on_mismatch": "stop"
+    },
+    {
+      "id": "S32-schema-owner",
+      "title": "Register the schema owner",
+      "kind": "human",
+      "performer": "person",
+      "role": "KEY_ADMIN",
+      "instruction": "On Certificates, open PG deployments and the payments deployment. The guide fills the schema owner, liquibase_admin, under Database roles; check it and register it yourself. Bastion registers the role admin (jit_admin) itself, from the new host's first report; leave it as it is. Do not issue a client certificate for the schema owner: Bastion makes one for each migration run.",
+      "highlight": {
+        "window": "KEY_ADMIN",
+        "control": "pg_role_register"
+      },
+      "flow": "up",
+      "runner_step": "cases",
+      "expected": {
+        "audit_event": {
+          "event_type": "PG_ROLE_REGISTER",
+          "actor_role": "KEY_ADMIN"
+        }
+      },
+      "evidence": [
+        "audit PG_ROLE_REGISTER"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "PG deployments, then the payments deployment",
+        "press": "the register button",
+        "go": [
+          "a:has-text(\"Certificates\")",
+          "button:has-text(\"PG deployments\")",
+          "button:has-text(\"{dn}\")"
+        ],
+        "forms": [
+          [
+            {
+              "name": "Role name",
+              "css": "#pg-db-role-name",
+              "value": "liquibase_admin"
+            },
+            {
+              "name": "Kind",
+              "css": "#pg-db-role-kind",
+              "value": "MIGRATION_SCHEMA_OWNER",
+              "do": "select"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "S33-jit-role",
+      "title": "Register the JIT role",
+      "kind": "human",
+      "performer": "person",
+      "role": "KEY_ADMIN",
+      "instruction": "On the same page the guide fills the JIT role, jit_payments_diag. Bastion offers the JIT role kind only after the PostgreSQL agent's next report (up to ten minutes); the guide keeps the page fresh until then. Check it and register it yourself.",
+      "highlight": {
+        "window": "KEY_ADMIN",
+        "control": "pg_role_register"
+      },
+      "flow": "up",
+      "runner_step": "cases",
+      "expected": {
+        "audit_event": {
+          "event_type": "PG_ROLE_REGISTER",
+          "actor_role": "KEY_ADMIN"
+        }
+      },
+      "evidence": [
+        "audit PG_ROLE_REGISTER"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "PG deployments, then the payments deployment",
+        "press": "the register button",
+        "go": [
+          "a:has-text(\"Certificates\")",
+          "button:has-text(\"PG deployments\")",
+          "button:has-text(\"{dn}\")"
+        ],
+        "reload": true,
+        "forms": [
+          [
+            {
+              "name": "Kind",
+              "css": "#pg-db-role-kind",
+              "value": "JIT",
+              "do": "select"
+            },
+            {
+              "name": "Role name",
+              "css": "#pg-db-role-name",
+              "value": "jit_payments_diag"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "S34-role-migration",
+      "title": "Run the prepared role with your key",
+      "kind": "human_key",
+      "performer": "person",
+      "role": "DOMAIN_ADMIN",
+      "instruction": "On your home page press Open Migration Mode under Needs you. Bastion prepared the statement that creates jit_payments_diag. Read it, press \"Run with my key\" yourself and touch your YubiKey. Bastion holds every migration until the new host's DNS name leads to it, and the page says so; the PostgreSQL deployment's stack makes that record, so wait, up to 15 minutes, and do not make a record by hand.",
+      "highlight": {
+        "window": "DOMAIN_ADMIN",
+        "control": "migration_run_prepared"
+      },
+      "flow": "up",
+      "runner_step": "cases",
+      "expected": {
+        "audit_event": {
+          "event_type": "PREPARED_MIGRATION_RUN_BEGIN",
+          "actor_role": "DOMAIN_ADMIN"
+        }
+      },
+      "evidence": [
+        "audit PREPARED_MIGRATION_RUN_BEGIN",
+        "audit MIGRATION_RUN"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Open Migration Mode, under Needs you on your home page",
+        "press": "Run with my key, then touch it",
+        "ready": "[data-testid=\"prepared-migration-run\"]"
+      }
+    },
+    {
+      "id": "S35-fixture",
+      "title": "Select the synthetic payments migration",
+      "kind": "ai",
+      "performer": "agent",
+      "tools": [
+        "console_controls",
+        "fixture_select"
+      ],
+      "flow": "up",
+      "runner_step": "cases",
+      "expected": {
+        "json": {
+          "field": "result",
+          "equals": "fixture_selected_not_executed"
+        }
+      },
+      "evidence": [
+        "fixture SHA-256"
+      ],
+      "on_mismatch": "stop"
+    },
+    {
+      "id": "S36-migration-run",
+      "title": "Run the synthetic payments migration",
+      "kind": "human",
+      "performer": "person",
+      "role": "DOMAIN_ADMIN",
+      "instruction": "On the same page the guide has selected the lab's change set, which creates one table with synthetic payments as the schema owner. Check it and press Run Migration yourself. A change set you upload asks for no key. If Bastion asks for a certificate here, stop and tell the guide.",
+      "highlight": {
+        "window": "DOMAIN_ADMIN",
+        "control": "migration_run"
+      },
+      "flow": "up",
+      "runner_step": "cases",
+      "expected": {
+        "audit_event": {
+          "event_type": "MIGRATION_RUN",
+          "actor_role": "DOMAIN_ADMIN"
+        }
+      },
+      "evidence": [
+        "audit MIGRATION_RUN"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Migration Mode",
+        "press": "Run Migration",
+        "ready": "#migration-run"
+      }
+    },
+    {
+      "id": "S37-policy-create",
+      "title": "Create the 15-minute diagnostic policy",
+      "kind": "human",
+      "performer": "person",
+      "role": "SECURITY_ADMIN",
+      "instruction": "Under JIT, Access policies, press New policy. Check the policy the guide filled in: the DBA admin it names, the PG deployment, the database payments, the role jit_payments_diag, the columns it may read (transaction ID and status of the synthetic payments only), SELECT only with EXPLAIN unticked, and a 15-minute session. Press the form's save button yourself.",
+      "highlight": {
+        "window": "SECURITY_ADMIN",
+        "control": "create_submit"
+      },
+      "flow": "up",
+      "runner_step": "cases",
+      "expected": {
+        "audit_event": {
+          "event_type": "ACCESS_POLICY_CREATE",
+          "actor_role": "SECURITY_ADMIN"
+        }
+      },
+      "evidence": [
+        "audit ACCESS_POLICY_CREATE"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "New policy",
+        "press": "the form's save button",
+        "forms": [
+          [
+            {
+              "name": "Name",
+              "css": "#jit-policy-name",
+              "value": "lab01-payments-read"
+            },
+            {
+              "name": "DBA admin",
+              "css": "[data-testid=\"jit-policy-dba\"][data-dba=\"lab01-dba\"]",
+              "do": "check"
+            },
+            {
+              "name": "PG deployment",
+              "css": "#jit-policy-deployment",
+              "value": "{dn}",
+              "do": "select"
+            },
+            {
+              "name": "Database",
+              "css": "#jit-policy-database",
+              "value": "payments"
+            },
+            {
+              "name": "Read-only PG role",
+              "css": "#jit-policy-role",
+              "value": "jit_payments_diag",
+              "do": "select"
+            },
+            {
+              "name": "Columns",
+              "css": "#jit-policy-objects",
+              "value": "public.lab_payments: transaction_id, status"
+            },
+            {
+              "name": "EXPLAIN (off)",
+              "css": "[data-testid=\"jit-policy-explain\"]",
+              "do": "uncheck"
+            },
+            {
+              "name": "Longest session (minutes)",
+              "css": "#jit-policy-duration",
+              "value": "15"
+            },
+            {
+              "name": "Reason",
+              "css": "#jit-policy-reason",
+              "value": "LAB-001 run {run_id}: read the synthetic payments"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "S38-grant-migration",
+      "title": "Run the prepared grants with your key",
+      "kind": "human_key",
+      "performer": "person",
+      "role": "DOMAIN_ADMIN",
+      "instruction": "Creating the policy makes Bastion prepare the grants of jit_payments_diag. On your home page press Open Migration Mode under Needs you. Read the statements, press \"Run with my key\" yourself and touch your YubiKey.",
+      "highlight": {
+        "window": "DOMAIN_ADMIN",
+        "control": "migration_run_prepared"
+      },
+      "flow": "up",
+      "runner_step": "cases",
+      "expected": {
+        "audit_event": {
+          "event_type": "PREPARED_MIGRATION_RUN_BEGIN",
+          "actor_role": "DOMAIN_ADMIN"
+        }
+      },
+      "evidence": [
+        "audit PREPARED_MIGRATION_RUN_BEGIN",
+        "audit MIGRATION_RUN"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Open Migration Mode, under Needs you on your home page",
+        "press": "Run with my key, then touch it",
+        "ready": "[data-testid=\"prepared-migration-run\"]"
+      }
+    },
+    {
+      "id": "S39-policy",
+      "title": "Enable the diagnostic policy",
+      "kind": "human",
+      "performer": "person",
+      "role": "SECURITY_ADMIN",
+      "instruction": "After the PostgreSQL agent's next report (up to ten minutes) the policy is no longer blocked; the guide keeps the page fresh. Press Enable yourself when it is offered.",
+      "highlight": {
+        "window": "SECURITY_ADMIN",
+        "control": "enable_submit"
+      },
+      "flow": "up",
+      "runner_step": "cases",
+      "expected": {
+        "audit_event": {
+          "event_type": "ACCESS_POLICY_ENABLE",
+          "actor_role": "SECURITY_ADMIN"
+        }
+      },
+      "evidence": [
+        "audit ACCESS_POLICY_CREATE",
+        "audit ACCESS_POLICY_ENABLE"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Access policies",
+        "press": "Enable",
+        "ready": "[data-testid=\"jit-policy-enable\"]",
+        "reload": true
+      }
+    },
+    {
+      "id": "S40-jit-01",
+      "title": "JIT-01: diagnosis is refused before approval",
+      "kind": "ai",
+      "performer": "agent",
+      "tools": [
+        "console_watch",
+        "jit_assert"
+      ],
+      "flow": "up",
+      "runner_step": "cases",
+      "expected": {
+        "case_result": {
+          "case": "JIT-01",
+          "result": "passed"
+        }
+      },
+      "evidence": [
+        "case-assertions JIT-01",
+        "api observation with trace id"
+      ],
+      "cases": [
+        "JIT-01"
+      ],
+      "on_mismatch": "stop"
+    },
+    {
+      "id": "S41-request",
+      "title": "DBA requests a diagnostic session",
+      "kind": "human",
+      "performer": "person",
+      "role": "DBA_DIAGNOSTICS",
+      "instruction": "Press Request a session. The guide picks 15 minutes and fills the reason, which contains the run ID. Check it and press Request yourself; it asks for no key.",
+      "highlight": {
+        "window": "DBA_DIAGNOSTICS",
+        "control": "jit_request"
+      },
+      "flow": "up",
+      "runner_step": "cases",
+      "expected": {
+        "audit_event": {
+          "event_type": "JIT_SESSION_CREATED",
+          "actor_role": "DBA_DIAGNOSTICS"
+        }
+      },
+      "evidence": [
+        "audit JIT_SESSION_CREATED"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Request a session",
+        "press": "Request",
+        "reload": true,
+        "forms": [
+          [
+            {
+              "name": "15 minutes",
+              "css": "[data-testid=\"jit-request-duration\"]:text-is(\"15 min\")",
+              "do": "click"
+            },
+            {
+              "name": "Why",
+              "css": "#jit-request-reason",
+              "value": "LAB-001 run {run_id}: check the status of the synthetic payments"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "S42-approve",
+      "title": "Domain Admin approves the request",
+      "kind": "human_key",
+      "performer": "person",
+      "role": "DOMAIN_ADMIN",
+      "instruction": "Check the request and approve it yourself with a YubiKey touch. You are a different person from the DBA.",
+      "highlight": {
+        "window": "DOMAIN_ADMIN",
+        "control": "approve_submit"
+      },
+      "flow": "up",
+      "runner_step": "cases",
+      "expected": {
+        "audit_event": {
+          "event_type": "JIT_SESSION_APPROVED"
+        }
+      },
+      "evidence": [
+        "audit JIT_SESSION_APPROVED"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Approvals",
+        "press": "Approve, then touch your key",
+        "go": [
+          "a:has-text(\"Approvals\")"
+        ],
+        "ready": "#approval-approve",
+        "reload": true
+      }
+    },
+    {
+      "id": "S43-open",
+      "title": "DBA opens the session",
+      "kind": "human_key",
+      "performer": "person",
+      "role": "DBA_DIAGNOSTICS",
+      "instruction": "Press Open yourself and touch your YubiKey.",
+      "highlight": {
+        "window": "DBA_DIAGNOSTICS",
+        "control": "jit_open"
+      },
+      "flow": "up",
+      "runner_step": "cases",
+      "expected": {
+        "audit_event": {
+          "event_type": "JIT_SESSION_OPENED",
+          "actor_role": "DBA_DIAGNOSTICS"
+        }
+      },
+      "evidence": [
+        "audit JIT_SESSION_OPENED",
+        "server-confirmed key interaction"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "your session",
+        "press": "Open session, then touch your key",
+        "ready": "#jit-open",
+        "reload": true
+      }
+    },
+    {
+      "id": "S44-jit-02",
+      "title": "JIT-02: approved, opened, pinned policy and bounded window",
+      "kind": "ai",
+      "performer": "agent",
+      "tools": [
+        "jit_open_assert"
+      ],
+      "flow": "up",
+      "runner_step": "cases",
+      "expected": {
+        "case_result": {
+          "case": "JIT-02",
+          "result": "passed"
+        }
+      },
+      "evidence": [
+        "case-assertions JIT-02"
+      ],
+      "cases": [
+        "JIT-02"
+      ],
+      "on_mismatch": "stop"
+    },
+    {
+      "id": "S45-jit-03-04",
+      "title": "JIT-03 and JIT-04: allowed read and pinned denials",
+      "kind": "ai",
+      "performer": "agent",
+      "tools": [
+        "jit_assert"
+      ],
+      "flow": "up",
+      "runner_step": "cases",
+      "expected": {
+        "case_result": {
+          "case": "JIT-04",
+          "result": "passed"
+        }
+      },
+      "evidence": [
+        "case-assertions JIT-03",
+        "case-assertions JIT-04 (the statement battery)"
+      ],
+      "cases": [
+        "JIT-03",
+        "JIT-04"
+      ],
+      "on_mismatch": "stop"
+    },
+    {
+      "id": "S46-self-approval",
+      "title": "JIT-05: the requester cannot approve their own request",
+      "kind": "human",
+      "performer": "person",
+      "role": "DBA_DIAGNOSTICS",
+      "instruction": "Optional. In your window, look for a way to approve your own request and try it if there is one; Bastion should refuse it. If there is none, say so: the case then stays not_tested.",
+      "flow": "up",
+      "runner_step": "cases",
+      "expected": {
+        "case_result": {
+          "case": "JIT-05",
+          "result": "passed"
+        }
+      },
+      "evidence": [
+        "refused approval observation"
+      ],
+      "cases": [
+        "JIT-05"
+      ],
+      "on_mismatch": "record_not_tested"
+    },
+    {
+      "id": "S47-jit-05",
+      "title": "JIT-05: check the self-approval attempt",
+      "kind": "ai",
+      "performer": "agent",
+      "tools": [
+        "jit_assert"
+      ],
+      "flow": "up",
+      "runner_step": "cases",
+      "expected": {
+        "case_result": {
+          "case": "JIT-05",
+          "result": "passed"
+        }
+      },
+      "evidence": [
+        "case-assertions JIT-05"
+      ],
+      "cases": [
+        "JIT-05"
+      ],
+      "on_mismatch": "record_not_tested"
+    },
+    {
+      "id": "S48-revoke",
+      "title": "Security Admin revokes the live session",
+      "kind": "human",
+      "performer": "person",
+      "role": "SECURITY_ADMIN",
+      "instruction": "Press Revoke on the running session. The guide fills the reason, which contains the run ID. Check it and press Revoke now yourself; it asks for no key.",
+      "highlight": {
+        "window": "SECURITY_ADMIN",
+        "control": "jit_revoke"
+      },
+      "flow": "up",
+      "runner_step": "cases",
+      "expected": {
+        "audit_event": {
+          "event_type": "JIT_SESSION_REVOKED",
+          "actor_role": "SECURITY_ADMIN"
+        }
+      },
+      "evidence": [
+        "audit JIT_SESSION_REVOKED",
+        "revoke response from the Security Admin window"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Revoke, on the running session",
+        "press": "Revoke now",
+        "forms": [
+          [
+            {
+              "name": "Reason",
+              "css": "#jit-revoke-reason",
+              "value": "LAB-001 run {run_id}: planned revocation"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "S49-jit-06",
+      "title": "JIT-06: revoked session refuses the next query",
+      "kind": "ai",
+      "performer": "agent",
+      "tools": [
+        "jit_assert"
+      ],
+      "flow": "up",
+      "runner_step": "cases",
+      "expected": {
+        "case_result": {
+          "case": "JIT-06",
+          "result": "passed"
+        }
+      },
+      "evidence": [
+        "case-assertions JIT-06"
+      ],
+      "cases": [
+        "JIT-06"
+      ],
+      "on_mismatch": "stop"
+    },
+    {
+      "id": "S50-second-request",
+      "title": "Request a second session",
+      "kind": "human",
+      "performer": "person",
+      "role": "DBA_DIAGNOSTICS",
+      "instruction": "Press Request a session again. The guide fills it as before; check it and press Request yourself.",
+      "highlight": {
+        "window": "DBA_DIAGNOSTICS",
+        "control": "jit_request"
+      },
+      "flow": "up",
+      "runner_step": "cases",
+      "expected": {
+        "audit_event": {
+          "event_type": "JIT_SESSION_CREATED",
+          "actor_role": "DBA_DIAGNOSTICS"
+        }
+      },
+      "evidence": [
+        "audit JIT_SESSION_CREATED"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Request a session",
+        "press": "Request",
+        "reload": true,
+        "forms": [
+          [
+            {
+              "name": "15 minutes",
+              "css": "[data-testid=\"jit-request-duration\"]:text-is(\"15 min\")",
+              "do": "click"
+            },
+            {
+              "name": "Why",
+              "css": "#jit-request-reason",
+              "value": "LAB-001 run {run_id}: check the status of the synthetic payments"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "S51-second-approve",
+      "title": "Approve the second session",
+      "kind": "human_key",
+      "performer": "person",
+      "role": "DOMAIN_ADMIN",
+      "instruction": "Check the request and approve it yourself with a YubiKey touch. You are a different person from the DBA.",
+      "highlight": {
+        "window": "DOMAIN_ADMIN",
+        "control": "approve_submit"
+      },
+      "flow": "up",
+      "runner_step": "cases",
+      "expected": {
+        "audit_event": {
+          "event_type": "JIT_SESSION_APPROVED"
+        }
+      },
+      "evidence": [
+        "audit JIT_SESSION_APPROVED"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Approvals",
+        "press": "Approve, then touch your key",
+        "go": [
+          "a:has-text(\"Approvals\")"
+        ],
+        "ready": "#approval-approve",
+        "reload": true
+      }
+    },
+    {
+      "id": "S52-second-open",
+      "title": "Open the second session",
+      "kind": "human_key",
+      "performer": "person",
+      "role": "DBA_DIAGNOSTICS",
+      "instruction": "Press Open yourself and touch your YubiKey. Leave this session to expire: 15 minutes from its approval.",
+      "highlight": {
+        "window": "DBA_DIAGNOSTICS",
+        "control": "jit_open"
+      },
+      "flow": "up",
+      "runner_step": "cases",
+      "expected": {
+        "audit_event": {
+          "event_type": "JIT_SESSION_OPENED",
+          "actor_role": "DBA_DIAGNOSTICS"
+        }
+      },
+      "evidence": [
+        "audit JIT_SESSION_OPENED",
+        "server-confirmed key interaction"
+      ],
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "your session",
+        "press": "Open session, then touch your key",
+        "ready": "#jit-open",
+        "reload": true
+      }
+    },
+    {
+      "id": "S53-jit-07",
+      "title": "JIT-07: the real window expires",
+      "kind": "ai",
+      "performer": "agent",
+      "tools": [
+        "jit_assert"
+      ],
+      "flow": "up",
+      "runner_step": "cases",
+      "expected": {
+        "audit_event": {
+          "event_type": "JIT_SESSION_EXPIRED",
+          "actor_role": "system"
+        }
+      },
+      "evidence": [
+        "expiry observation",
+        "audit JIT_SESSION_EXPIRED"
+      ],
+      "cases": [
+        "JIT-07"
+      ],
+      "timeout_minutes": 30,
+      "on_mismatch": "record_not_tested"
+    },
+    {
+      "id": "S54-jit-08",
+      "title": "JIT-08: audit correlates every case",
+      "kind": "ai",
+      "performer": "agent",
+      "tools": [
+        "jit_correlate"
+      ],
+      "flow": "up",
+      "runner_step": "cases",
+      "expected": {
+        "case_result": {
+          "case": "JIT-08",
+          "result": "passed"
+        }
+      },
+      "evidence": [
+        "case-assertions JIT-08",
+        "audit records by trace id"
+      ],
+      "cases": [
+        "JIT-08"
+      ],
+      "on_mismatch": "record_not_tested"
+    },
+    {
+      "id": "S55-report",
+      "title": "Write the evaluation report",
+      "kind": "script",
+      "performer": "cli",
+      "command": "labs up --cases-done",
+      "flow": "up",
+      "runner_step": "report",
+      "expected": {
+        "runner_line": "done: report"
+      },
+      "evidence": [
+        "report.json"
+      ],
+      "on_mismatch": "stop"
+    },
+    {
+      "id": "S56-evidence",
+      "title": "Export the evidence locally",
+      "kind": "script",
+      "performer": "cli",
+      "command": "labs evidence",
+      "flow": "cli",
+      "runner_step": "evidence",
+      "expected": {
+        "file": "export/evidence/INDEX.json"
+      },
+      "evidence": [
+        "export/evidence/* with SHA-256 per file"
+      ],
+      "on_mismatch": "stop"
+    },
+    {
+      "id": "S57-verify",
+      "title": "Check the evidence independently",
+      "kind": "script",
+      "performer": "cli",
+      "command": "labs verify --seed <words the buyer chose>",
+      "flow": "cli",
+      "runner_step": "verify",
+      "expected": {
+        "json": {
+          "field": "result",
+          "equals": "pass"
+        }
+      },
+      "evidence": [
+        "export/VERIFY.json",
+        "export/SPOT-CHECK.md"
+      ],
+      "on_mismatch": "pause"
+    },
+    {
+      "id": "S58-spot-check",
+      "title": "Spot-check audit records in the console",
+      "kind": "human",
+      "performer": "person",
+      "role": "BUYER",
+      "instruction": "Ask the buyer for seed words first. SPOT-CHECK.md lists the chosen sequence numbers, the audit log group and a ready CloudWatch Logs Insights query (Bastion's console keeps no full audit copy). The buyer runs it in their own AWS console and marks each row match, mismatch, not_found or not_checked; at least eight rows must be checked before an accept.",
+      "flow": "cli",
+      "runner_step": "verify",
+      "expected": {
+        "file": "export/SPOT-CHECK.md"
+      },
+      "evidence": [
+        "export/SPOT-CHECK.md marked by the buyer"
+      ],
+      "on_mismatch": "pause"
+    },
+    {
+      "id": "S59-signoff",
+      "title": "Buyer accepts, accepts with exceptions or rejects",
+      "kind": "human",
+      "performer": "person",
+      "role": "BUYER",
+      "instruction": "The buyer states their decision in their own words. Record exactly that with labs signoff; never decide for them.",
+      "flow": "cli",
+      "runner_step": "signoff",
+      "expected": {
+        "file": "export/SIGNOFF.json"
+      },
+      "evidence": [
+        "export/SIGNOFF.json"
+      ],
+      "on_mismatch": "pause"
+    },
+    {
+      "id": "S60-end-of-lab",
+      "title": "Choose what happens to the control stack",
+      "kind": "human",
+      "performer": "person",
+      "role": "BUYER",
+      "instruction": "Delete everything is the default. Record the buyer's choice only after they answer in chat.",
+      "flow": "down",
+      "runner_step": "control_decision",
+      "expected": {
+        "step_state": "done"
+      },
+      "evidence": [
+        "APPROVAL-end_of_lab-<digest>.md"
+      ],
+      "on_mismatch": "pause"
+    },
+    {
+      "id": "S61-teardown",
+      "title": "Tear down and compare with the baseline",
+      "kind": "script",
+      "performer": "cli",
+      "command": "labs down",
+      "flow": "down",
+      "runner_step": "receipt",
+      "expected": {
+        "runner_line": "done"
+      },
+      "evidence": [
+        "export/CLEANUP-REPORT.json",
+        "baseline diff"
+      ],
+      "timeout_minutes": 120,
+      "on_mismatch": "stop"
+    }
+  ]
+}

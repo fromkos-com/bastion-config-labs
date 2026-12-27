@@ -1,0 +1,230 @@
+{
+  "note": "Which console controls the agent may press. Every other submit-like control belongs to a person.",
+  "release": "0.2.565",
+  "minimum_physical_yubikeys": 2,
+  "submit_words": "^(approve|authori[sz]e|confirm|allow|accept|agree|issue|install|sign|revoke|request|open|enable|disable|create|add|submit|save|apply|execute|run|upload|delete|remove|reject|deny|register|enrol|enroll|grant|activate|deactivate|continue|finish|unlock|end|close session|rotate|reset|update)\\b",
+  "agent_ok": [
+    {
+      "name": "owner_new_installation",
+      "role": "INSTALLATION_OWNER",
+      "testid": "mode-new",
+      "what": "choose a new installation (run review, product-configuration scope)"
+    },
+    {
+      "name": "owner_setup_token_submit",
+      "role": "INSTALLATION_OWNER",
+      "page_has": "#setup-token",
+      "submit": true,
+      "what": "submit the setup token the CLI filled from the just-in-time read"
+    },
+    {
+      "name": "owner_sign_in",
+      "role": "INSTALLATION_OWNER",
+      "id": "login-submit",
+      "what": "owner sign-in with the generated password"
+    },
+    {
+      "name": "owner_password_rotation",
+      "role": "INSTALLATION_OWNER",
+      "id": "reset-pwd-submit",
+      "what": "owner password rotation to the generated password"
+    },
+    {
+      "name": "owner_domain_activation",
+      "role": "INSTALLATION_OWNER",
+      "id": "domain-config-update",
+      "what": "domain activation (installation configuration in the approved run scope)"
+    },
+    {
+      "name": "key_1_register",
+      "id": "enrol-key-0",
+      "class": "key_prompt",
+      "what": "open the prompt to register YubiKey 1; the person touches it"
+    },
+    {
+      "name": "key_1_verify",
+      "id": "finish-key-0",
+      "class": "key_prompt",
+      "what": "open the prompt to verify YubiKey 1; the person touches it"
+    },
+    {
+      "name": "key_2_register",
+      "id": "enrol-key-1",
+      "class": "key_prompt",
+      "what": "open the prompt to register YubiKey 2; the person touches it"
+    },
+    {
+      "name": "key_2_verify",
+      "id": "finish-key-1",
+      "class": "key_prompt",
+      "what": "open the prompt to verify YubiKey 2; the person touches it"
+    },
+    {
+      "name": "key_unlock",
+      "id": "unlock-with-key",
+      "class": "key_prompt",
+      "what": "open the unlock prompt; the person touches a key"
+    }
+  ],
+  "person_only": [
+    {
+      "name": "certificates_install_selected",
+      "id": "certs-toolbar-install",
+      "role": "DOMAIN_ADMIN",
+      "what": "install the ticked certificates by a different person (second half)"
+    },
+    {
+      "name": "pg_role_register",
+      "testid": "pg-db-role-add",
+      "role": "KEY_ADMIN",
+      "what": "register a PostgreSQL role"
+    },
+    {
+      "name": "migration_run",
+      "id": "migration-run",
+      "role": "DOMAIN_ADMIN",
+      "what": "run the selected change set"
+    },
+    {
+      "name": "migration_run_prepared",
+      "testid": "prepared-migration-run",
+      "role": "DOMAIN_ADMIN",
+      "what": "run a migration Bastion prepared, with a security key"
+    },
+    {
+      "name": "approval_approve",
+      "id": "approval-approve",
+      "what": "approve with a security key"
+    },
+    {
+      "name": "jit_request_submit",
+      "id": "jit-request-submit",
+      "role": "DBA_DIAGNOSTICS",
+      "what": "request the session"
+    },
+    {
+      "name": "jit_open_session",
+      "id": "jit-open",
+      "role": "DBA_DIAGNOSTICS",
+      "what": "open the session with a security key"
+    },
+    {
+      "name": "jit_revoke_now",
+      "id": "jit-revoke-submit",
+      "role": "SECURITY_ADMIN",
+      "what": "revoke the session"
+    },
+    {
+      "name": "jit_policy_save",
+      "id": "jit-policy-save",
+      "role": "SECURITY_ADMIN",
+      "what": "save the access policy"
+    },
+    {
+      "name": "jit_policy_enable",
+      "testid": "jit-policy-enable",
+      "role": "SECURITY_ADMIN",
+      "what": "enable the access policy"
+    },
+    {
+      "name": "pg_hosts_address_save",
+      "testid": "pg-agent-address-save",
+      "role": "INSTALLATION_OWNER",
+      "what": "where PostgreSQL hosts reach Bastion"
+    },
+    {
+      "name": "aws_link_create",
+      "testid": "aws-link-submit",
+      "role": "SECURITY_ADMIN",
+      "what": "link this AWS account (first half of a two-person control)"
+    },
+    {
+      "name": "aws_link_outputs",
+      "testid": "aws-link-outputs-submit",
+      "role": "SECURITY_ADMIN",
+      "what": "outputs of the link stack"
+    },
+    {
+      "name": "aws_link_check",
+      "testid": "aws-link-check",
+      "role": "SECURITY_ADMIN",
+      "what": "check that the link works"
+    },
+    {
+      "name": "aws_link_activate",
+      "testid": "aws-link-activate",
+      "role": "DOMAIN_ADMIN",
+      "what": "activate the link by a different person (second half)"
+    },
+    {
+      "name": "pg_stack_create",
+      "testid": "pg-stack-create",
+      "role": "DOMAIN_ADMIN",
+      "what": "ask for the PostgreSQL deployment"
+    },
+    {
+      "name": "pg_stack_approve",
+      "testid": "pg-stack-approve",
+      "role": "DOMAIN_ADMIN",
+      "what": "approve the prepared PostgreSQL change"
+    },
+    {
+      "name": "certificate_issue",
+      "label": "^issue\\b|issue certificate",
+      "what": "certificate issue (first half of a two-person control)"
+    },
+    {
+      "name": "certificate_install",
+      "label": "^install\\b|install certificate",
+      "what": "certificate install by a different person (second half)"
+    },
+    {
+      "name": "migration_sign",
+      "label": "^sign\\b|sign migration|sign and",
+      "what": "migration signature"
+    },
+    {
+      "name": "approve_submit",
+      "label": "^approve\\b",
+      "what": "approval attributed to a named administrator"
+    },
+    {
+      "name": "jit_revoke",
+      "label": "^revoke\\b",
+      "what": "JIT revoke by the Security Admin"
+    },
+    {
+      "name": "jit_request",
+      "label": "^request\\b",
+      "what": "JIT request by the DBA"
+    },
+    {
+      "name": "jit_open",
+      "label": "^open\\b|open session",
+      "what": "JIT open by the DBA"
+    },
+    {
+      "name": "license_accept",
+      "label": "^(accept|agree|i agree)\\b",
+      "what": "license or terms decision"
+    },
+    {
+      "name": "create_submit",
+      "label": "^(create|add)\\b",
+      "what": "create a domain, identity, deployment or policy (attributed to the named administrator)"
+    },
+    {
+      "name": "enable_submit",
+      "label": "^enable\\b",
+      "what": "enable a policy or register a role (attributed to the named administrator)"
+    }
+  ],
+  "fields": {
+    "setup_token.submit": "#setup-token-continue",
+    "admin_sign_in.username": "input[name=\"login\"]",
+    "admin_sign_in.password": "input[name=\"pwd\"]",
+    "password_rotation.current": "#reset-current-password",
+    "password_rotation.new": "#reset-new-password",
+    "password_rotation.confirm": "#reset-new-password-confirmation"
+  }
+}

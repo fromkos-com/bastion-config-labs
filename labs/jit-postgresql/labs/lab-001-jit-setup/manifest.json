@@ -1,0 +1,122 @@
+{
+  "schema_version": "0.1.0",
+  "id": "LAB-001",
+  "name": "JIT PostgreSQL Setup and Diagnostics",
+  "version": "0.2.4",
+  "deployment": {
+    "provider": "aws",
+    "distribution": "aws-marketplace",
+    "bastion_provisioner": "buyer-cloudformation",
+    "postgres_provisioner": "bastion-aws-account-link",
+    "reuse_compatible_stack": false,
+    "production_access": false,
+    "subscription_policy": "buyer_managed_existing_subscription"
+  },
+  "requirements": {
+    "postgres_major": 19,
+    "dataset": "synthetic-payments",
+    "actors": [
+      "installation_owner",
+      "DOMAIN_ADMIN",
+      "SECURITY_ADMIN",
+      "KEY_ADMIN",
+      "DBA_DIAGNOSTICS"
+    ],
+    "real_security_key_ceremonies": true,
+    "standing_dba_credentials": false,
+    "hardware_security_keys": {
+      "type": "physical_yubikey",
+      "minimum_count": 2,
+      "compatibility": "bastion-supported",
+      "required_for_every_lab": true,
+      "additional_keys_may_be_required_for_separate_identities": true,
+      "physical_touches": "human",
+      "statement": "Every lab requires at least two physical YubiKeys compatible with Bastion."
+    }
+  },
+  "approvals": [
+    "marketplace_terms",
+    "aws_plan_and_cost",
+    "installation_and_identity_ceremonies",
+    "prepared_migrations",
+    "jit_approval",
+    "jit_open",
+    "owned_resource_cleanup"
+  ],
+  "objectives": [
+    "credentialless_diagnosis",
+    "read_only_enforcement",
+    "separation_of_duties",
+    "revocation",
+    "session_expiration",
+    "audit_correlation",
+    "verified_cleanup"
+  ],
+  "execution": {
+    "runner": null,
+    "required_cases": [
+      "JIT-01",
+      "JIT-02",
+      "JIT-03",
+      "JIT-04",
+      "JIT-06",
+      "JIT-07",
+      "JIT-08"
+    ],
+    "optional_cases": [
+      "JIT-05",
+      "JIT-09"
+    ],
+    "proposed_window_minutes": 15,
+    "window_requires_release_validation": true,
+    "query_seconds_limit_target": 10,
+    "synthetic_data_only": true,
+    "human_handoffs": "prompted_yubikey_touch"
+  },
+  "evidence": {
+    "storage": "buyer-local",
+    "default_result": "not_tested",
+    "artifact_hash": "sha256",
+    "include_database_rows": false,
+    "redact_secrets": true,
+    "required": [
+      "deployment_identity",
+      "artifact_digests",
+      "case_assertions",
+      "redacted_api_observations",
+      "audit_correlations",
+      "timings",
+      "teardown_observations",
+      "cleanup_inventory"
+    ]
+  },
+  "cleanup": {
+    "required": true,
+    "approval_scope": "exact_owned_resources",
+    "scheduled_in_buyer_account_before_paid_launch": true,
+    "verify_resources": true,
+    "delete_reused_stack": false,
+    "subscription_cancellation": {
+      "operator": "buyer",
+      "agent_action": "none",
+      "lab_completion_gate": false
+    }
+  },
+  "telemetry": {
+    "upload_to_vendor": false
+  },
+  "automation": {
+    "operator": "customer-agent",
+    "human_interaction": "prompted_yubikey_touch",
+    "manual_operational_steps": false,
+    "evidence_sources": [
+      "existing_bastion_audit",
+      "existing_operational_logs",
+      "aws_resource_observations"
+    ]
+  },
+  "guide": {
+    "lab_md_sha256": "e2b8d6267947908b7c8a7ce20ccfe1b5ebeb5e4c5fe7782338115f24cae1a73b",
+    "scenario_sha256": "1a2c8f904c0cd0d0a3f684ffc26ef4f41c483681793929d5a10c7998b38d828f"
+  }
+}
