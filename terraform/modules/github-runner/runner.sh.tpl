@@ -19,7 +19,7 @@ finish() {
 }
 trap finish EXIT
 
-dnf -y -q install libicu jq unzip >/dev/null
+dnf -y -q install libicu jq unzip iptables-nft >/dev/null
 
 fetch() { # url sha256 destination
   curl -fsSL --proto '=https' --retry 5 -o "$3" "$1"
@@ -28,6 +28,7 @@ fetch() { # url sha256 destination
 
 fetch "${remotepoint_url}" "${remotepoint_sha256}" /usr/local/bin/remotepoint
 chmod 0755 /usr/local/bin/remotepoint
+chown root:root /usr/local/bin/remotepoint
 
 fetch "https://releases.hashicorp.com/terraform/${terraform_version}/terraform_${terraform_version}_linux_amd64.zip" \
   "${terraform_sha256}" /tmp/terraform.zip
@@ -69,6 +70,14 @@ fi
 jit="$(sed '$d' <<<"$reply" | jq -r .encoded_jit_config)"
 unset reply
 echo "bastion-runner: registered with GitHub, waiting for one job"
+
+# The job must not become this instance: its role reads the token that registers
+# runners. Without this rule any job could ask the instance for the role.
+iptables -I OUTPUT -d 169.254.169.254 -m owner --uid-owner runner -j REJECT
+if sudo -u runner curl -s -o /dev/null --max-time 3 http://169.254.169.254/; then
+  echo "bastion-runner: the job's user can still reach the instance's credentials; no job is taken"
+  exit 1
+fi
 
 cd /home/runner/actions-runner
 sudo -u runner --preserve-env=PATH ./run.sh --jitconfig "$jit"

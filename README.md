@@ -3,7 +3,7 @@
 Public building blocks for the Bastion Config labs: application clients, Terraform
 modules and GitHub Actions steps you can read, copy and reuse.
 
-**Every lab requires at least two physical YubiKeys compatible with Bastion Config.**
+**Every lab requires at least two physical YubiKey 5 keys; no other make is accepted.**
 
 Bastion Config itself is not here. It runs in your own AWS account from your AWS
 Marketplace subscription. AWS resources a lab creates are billed to you.
@@ -12,7 +12,7 @@ Marketplace subscription. AWS resources a lab creates are billed to you.
 
 | Lab | What it shows |
 |---|---|
-| [`labs/lambda-postgresql`](labs/lambda-postgresql) | A Lambda, in TypeScript or Rust, deployed from GitHub Actions and connected to PostgreSQL with a certificate and no password |
+| LAB-002: [`labs/lambda-postgresql`](labs/lambda-postgresql) | A Lambda, in TypeScript or Rust, deployed from GitHub Actions and connected to PostgreSQL with a certificate and no password |
 
 ## Shared parts
 

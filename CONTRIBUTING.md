@@ -21,8 +21,7 @@ in the `needs` of its `checks` job. A new lab gets a line in `README.md`.
 
 ## What never goes in
 
-- Bastion Config's source, internal protocols, test licenses, test key helpers or
-  private endpoints
+- Anything from the Bastion Config product's source, tests or internal documents
 - Real AWS account, VPC, subnet or security group ids, host names, domain or
   enrollment ids; use the placeholders of the existing examples
 - `terraform.tfvars`, Terraform state, certificates, keys, tokens, built packages
