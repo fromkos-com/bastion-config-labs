@@ -24,7 +24,7 @@ RULES = {
     "UUID": r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b",
     "email address": r"\b[\w.%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b",
     "private host": r"\b[\w-]+(?:\.[\w-]+)*\.(?:internal|corp|lan|intranet)\b",
-    "work item id": r"\b(?:LABS|BASTION|SALE)-\d+\b",
+    "work item id": r"\b(?!(?:LAB|SHA|UTF|ISO|RFC|AES|LICENSE)-)[A-Z]{3,}-\d+\b",
 }
 PLACEHOLDERS = re.compile(
     r"123456789012|0{12}"

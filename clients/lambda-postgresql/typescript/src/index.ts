@@ -5,12 +5,11 @@
  * under /tmp, and then starts the managed Node runtime. Warm invocations reuse
  * the same execution environment and certificate material.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { checkServerIdentity } from "node:tls";
 import { Client } from "pg";
 
 const CERT_DIR = process.env.PG_CERT_DIR ?? "/tmp/bastion-pg/certs";
-const CACHE_PATH = process.env.BASTION_CACHE_PATH || "/tmp/bastion-pg/client-bundle.cache";
 let invocationCount = 0;
 
 export async function handler(): Promise<unknown> {
@@ -69,7 +68,6 @@ export async function handler(): Promise<unknown> {
       lambda: {
         coldStart: invocationCount === 1,
         invocationInEnvironment: invocationCount,
-        sealedCachePresent: existsSync(CACHE_PATH),
       },
       session: rows[0],
       schema,

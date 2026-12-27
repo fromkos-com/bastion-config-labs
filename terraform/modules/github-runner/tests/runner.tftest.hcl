@@ -33,6 +33,19 @@ run "a_runner_takes_one_job_and_ends" {
   }
 }
 
+# The instance role reads the token that registers runners, so a job that reaches the
+# instance metadata reaches the token.
+run "the_job_cannot_take_the_instance_role" {
+  command = plan
+  assert {
+    condition = can(regex(
+      "(?s)iptables -I OUTPUT -d 169\\.254\\.169\\.254 -m owner --uid-owner runner -j REJECT\n.*exit 1.*sudo -u runner [^\n]*run\\.sh",
+      base64decode(aws_launch_template.runner.user_data)
+    ))
+    error_message = "the runner must block instance metadata for the job's user, and check it, before it takes a job"
+  }
+}
+
 run "a_download_without_tls_is_refused" {
   command = plan
   variables {

@@ -10,7 +10,7 @@
 # A runner holds no Bastion Config credential and no AWS access for deployments. The
 # job's OIDC token is its identity: remotepoint asks Bastion Config for a deploy run
 # with it, and an approved run gets its AWS session and pipeline secrets from
-# Bastion Config, sealed to that run. The instance role only reads the GitHub token
+# Bastion Config, for that run only. The instance role only reads the GitHub token
 # that registers runners.
 #
 # One runner group per environment, next to that environment's Bastion Config: dev,
