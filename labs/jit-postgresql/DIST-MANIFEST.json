@@ -30,8 +30,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "0e1da7450105703133ce76be95a5f3a63b188cc222cc1c30aeb46bec417c24f7",
-      "bytes": 7934
+      "sha256": "b98edb29c34ea841e268c09283dc6c0bbd2c8c5d27894116c8adfca13418423c",
+      "bytes": 8716
     },
     {
       "path": "examples/evaluation.config.json",
