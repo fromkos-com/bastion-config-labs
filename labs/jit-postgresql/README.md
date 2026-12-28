@@ -1,6 +1,6 @@
 # Bastion Labs: LAB-001 JIT PostgreSQL Setup and Diagnostics
 
-**Every lab requires at least two physical YubiKeys compatible with Bastion.** Separate administrator identities may require additional keys; existing key ownership and separation-of-duties rules still apply.
+**Every lab requires at least two physical YubiKeys compatible with Bastion.** Two are enough to get to know the system.
 
 This package lets your own AI agent deploy and evaluate Bastion Config in your own AWS account. Bastion itself runs only from your AWS Marketplace subscription; the local CLI and stdio MCP server in this package are orchestration tools, not a local edition of the product. You supply the compute, the AI usage, the identities and the YubiKeys, and you keep all evidence. Nothing is uploaded to the vendor.
 
@@ -16,7 +16,7 @@ The agent does the operational work. People press the buttons that belong to the
 
 ## Before you start
 
-- At least two physical YubiKeys compatible with Bastion: the installation owner's two. Use YubiKey 5 series keys; no other make is accepted. Each administrator in the lab also registers a key of their own, so a full LAB-001 run with four administrators uses six keys.
+- At least two physical YubiKeys compatible with Bastion: the installation owner's two. Use YubiKey 5 series keys; no other make is accepted. Two keys are enough to get to know the system: register the spare one for each administrator in the lab. In production, give every administrator a key of their own.
 - An active AWS Marketplace subscription to Bastion for the AWS account you will use. You manage the subscription, its legal acceptance and its later cancellation; the agent does not subscribe or unsubscribe.
 - AWS credentials from the standard credential chain (an AWS profile or SSO session). The tools never prompt for credentials.
 - A Bastion release that builds PostgreSQL itself. `labs doctor` checks the release and says so if it cannot.
