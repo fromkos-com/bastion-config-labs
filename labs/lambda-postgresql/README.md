@@ -1,7 +1,8 @@
 # LAB-002: a Lambda that reaches PostgreSQL without a password
 
-**This lab requires at least two physical YubiKey 5 keys; no other make is accepted.**
-Each separate administrator may need a key of their own.
+**This lab requires two physical YubiKeys. Two are enough to get to know the system.**
+Use Yubico's "5 Series"; keys of another make are refused. In production,
+give every administrator a key of their own.
 
 A Lambda is deployed from GitHub Actions through Bastion Config. It connects to a
 PostgreSQL that Bastion Config built, over mutual TLS. GitHub, the Terraform state and
@@ -22,9 +23,9 @@ the function's configuration hold no secret.
 
 ## You need
 
-- Bastion Config 0.2.565, running in your AWS account from your
+- Bastion Config 0.2.566, running in your AWS account from your
   [AWS Marketplace subscription](https://aws.amazon.com/marketplace/pp/prodview-aca6em34k2q4s)
-  (the software is free for the first 30 days, for one instance; AWS resources are billed), with private subnets that have a NAT gateway and the stack parameter
+  (the software is free for the first 30 days, for one instance; AWS bills its resources), with private subnets that have a NAT gateway and the stack parameter
   `PostgresDeployments` set to `On` (it is `Off` by default)
 - A private Route 53 hosted zone associated with the VPC, for the database host's name
 - Two domain admins, each with a registered security key: one cannot delete the
@@ -106,6 +107,9 @@ cd labs/lambda-postgresql/migration && zip -r changelog.zip changelog
 
 Actions > deploy > Run workflow. The first run waits for a domain admin to
 activate the pipeline; each run then waits for the approval of its plan.
+
+Read the notice above **Approve**, if there is one: it says when the plan makes no AWS
+role named `orders-api`. Then one of the names is misspelt; correct it and run again.
 
 ```bash
 aws lambda invoke --function-name orders-api /dev/stdout

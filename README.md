@@ -17,7 +17,7 @@ Then give the agent this prompt:
 ## You need two things
 
 1. **A subscription to [Bastion Config on AWS Marketplace](https://aws.amazon.com/marketplace/pp/prodview-aca6em34k2q4s)**, in the AWS account you will use. The software is free for the first 30 days, for one instance, so you have 30 days to try the labs.
-2. **Two physical YubiKey 5 keys.** No other make is accepted.
+2. **Two physical YubiKeys. Two are enough.** Use Yubico's "5 Series"; keys of another make are refused.
 
 Each lab's page lists what it uses in your AWS account and on your computer. In LAB-001 the agent checks most of that for you.
 
