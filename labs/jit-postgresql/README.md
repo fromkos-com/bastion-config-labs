@@ -5,7 +5,7 @@ This lab is a prompt, not a manual. Your own AI agent deploys Bastion Config in 
 ## You need two things
 
 1. **A subscription to [Bastion Config on AWS Marketplace](https://aws.amazon.com/marketplace/pp/prodview-aca6em34k2q4s)**, in the AWS account you will use. The software is free for the first 30 days, for one instance, so you have 30 days to try the labs.
-2. **Two physical YubiKeys. Two are enough.** Use Yubico's "5 Series"; keys of another make are refused.
+2. **Two physical YubiKeys. Two are enough.** For example, two of the model "YubiKey 5C NFC" (USB-C) or "YubiKey 5 NFC" (USB-A). Keys of another make are refused.
 
 **Every lab requires at least two physical YubiKeys compatible with Bastion.** Your agent checks most of the rest, in your AWS account and on your computer, before it creates anything, and tells you what is missing. The details are in [Before you start](#before-you-start).
 
@@ -39,7 +39,7 @@ This version is built for Bastion Config 0.2.566. We ran it end to end on that r
 
 ## Before you start
 
-- At least two physical YubiKeys compatible with Bastion: the installation owner's two. Use Yubico's "5 Series"; keys of another make are refused. Two keys are enough to get to know the system: register the spare one for each administrator in the lab. In production, give every administrator a key of their own.
+- At least two physical YubiKeys compatible with Bastion: the installation owner's two. For example, two of the model "YubiKey 5C NFC" (USB-C) or "YubiKey 5 NFC" (USB-A). Keys of another make are refused. Two keys are enough to get to know the system: register the spare one for each administrator in the lab. In production, give every administrator a key of their own.
 - An active AWS Marketplace subscription to Bastion, in its free 30 days or paid, for the AWS account you will use. You manage the subscription, its legal acceptance and its later cancellation; the agent does not subscribe or unsubscribe.
 - AWS credentials from the standard credential chain (an AWS profile or SSO session). The tools never prompt for credentials.
 - A Bastion release that builds PostgreSQL itself. `labs doctor` checks the release and says so if it cannot.

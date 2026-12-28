@@ -1,7 +1,8 @@
 # LAB-002: a Lambda that reaches PostgreSQL without a password
 
 **This lab requires two physical YubiKeys. Two are enough to get to know the system.**
-Use Yubico's "5 Series"; keys of another make are refused. In production,
+For example, two of the model "YubiKey 5C NFC" (USB-C) or "YubiKey 5 NFC" (USB-A).
+Keys of another make are refused. In production,
 give every administrator a key of their own.
 
 A Lambda is deployed from GitHub Actions through Bastion Config. It connects to a
