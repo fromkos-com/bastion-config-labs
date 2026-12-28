@@ -1,23 +1,46 @@
-# Bastion Labs: LAB-001 JIT PostgreSQL Setup and Diagnostics
+# LAB-001: your AI agent runs this lab, you approve with a YubiKey
 
-**Every lab requires at least two physical YubiKeys compatible with Bastion.** Two are enough to get to know the system.
+This lab is a prompt, not a manual. Your own AI agent deploys Bastion Config in your AWS account, guides you through a short, approved, read-only PostgreSQL session, collects the evidence and removes what it created. You make the decisions and touch the keys.
+
+## You need two things
+
+1. **A subscription to [Bastion Config on AWS Marketplace](https://aws.amazon.com/marketplace/pp/prodview-aca6em34k2q4s)**, in the AWS account you will use. The software is free for the first 30 days, for one instance, so you have 30 days to try the labs.
+2. **Two physical YubiKeys. Two are enough.** For example, two of the model "YubiKey 5C NFC" (USB-C) or "YubiKey 5 NFC" (USB-A). Keys of another make are refused.
+
+**Every lab requires at least two physical YubiKeys compatible with Bastion.** Your agent checks most of the rest, in your AWS account and on your computer, before it creates anything, and tells you what is missing. The details are in [Before you start](#before-you-start).
+
+AWS bills you for the servers, disks and load balancer a lab creates, from the first hour. The hourly software fee starts when the 30 days end, unless you cancel the subscription before then.
+
+**Time: about 1 hour 20 minutes**, and about 15 minutes more to remove everything.
+
+## Start
+
+Open this directory in your agent:
+
+```bash
+git clone https://github.com/fromkos-com/bastion-config-labs
+cd bastion-config-labs/labs/jit-postgresql
+claude
+```
+
+Give it this one prompt:
+
+> Start LAB-001 and guide me through a Bastion Config JIT session. I have at least two physical YubiKeys compatible with Bastion.
+
+`claude` starts Claude Code, the agent we ran this lab with. Another agent needs to read repository files, run commands and use MCP servers.
+
+The agent does the operational work. People press the buttons that belong to them in their own window, touch their own YubiKeys when prompted (including the device PIN or user verification where required), and make their own decisions, such as approvals and sign-off. At the end the buyer checks some audit records in their own AWS console. People do not run shell commands, edit configuration or perform teardown.
+
+## What this package is
 
 This package lets your own AI agent deploy and evaluate Bastion Config in your own AWS account. Bastion itself runs only from your AWS Marketplace subscription; the local CLI and stdio MCP server in this package are orchestration tools, not a local edition of the product. You supply the compute, the AI usage, the identities and the YubiKeys, and you keep all evidence. Nothing is uploaded to the vendor.
 
 This version is built for Bastion Config 0.2.566. We ran it end to end on that release on 2026-12-27, from this repository, and every required case passed. The optional cases JIT-05 and JIT-09 were not tested. The run was accepted with one exception: an AWS call made for other work, with the identity the lab was using. The steps corrected after that run are covered by the package's automated tests, not by a second run.
 
-## Start
-
-Open this directory in an agent that reads repository files (for example Claude Code or Codex) and give it this one prompt:
-
-> Start LAB-001 and guide me through a Bastion Config JIT session. I have at least two physical YubiKeys compatible with Bastion.
-
-The agent does the operational work. People press the buttons that belong to them in their own window, touch their own YubiKeys when prompted (including the device PIN or user verification where required), and make their own decisions, such as approvals and sign-off. At the end the buyer checks some audit records in their own AWS console. People do not run shell commands, edit configuration or perform teardown.
-
 ## Before you start
 
-- At least two physical YubiKeys compatible with Bastion: the installation owner's two. Use YubiKey 5 series keys; no other make is accepted. Two keys are enough to get to know the system: register the spare one for each administrator in the lab. In production, give every administrator a key of their own.
-- An active AWS Marketplace subscription to Bastion for the AWS account you will use. You manage the subscription, its legal acceptance and its later cancellation; the agent does not subscribe or unsubscribe.
+- At least two physical YubiKeys compatible with Bastion: the installation owner's two. For example, two of the model "YubiKey 5C NFC" (USB-C) or "YubiKey 5 NFC" (USB-A). Keys of another make are refused. Two keys are enough to get to know the system: register the spare one for each administrator in the lab. In production, give every administrator a key of their own.
+- An active AWS Marketplace subscription to Bastion, in its free 30 days or paid, for the AWS account you will use. You manage the subscription, its legal acceptance and its later cancellation; the agent does not subscribe or unsubscribe.
 - AWS credentials from the standard credential chain (an AWS profile or SSO session). The tools never prompt for credentials.
 - A Bastion release that builds PostgreSQL itself. `labs doctor` checks the release and says so if it cannot.
 - A computer with macOS or Linux, Google Chrome, Node.js 22 or later, Python 3.12 or later, AWS CLI v2 and its Session Manager plugin. On Linux, also a Secret Service with secret-tool.
