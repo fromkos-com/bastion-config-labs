@@ -32,12 +32,13 @@ End every step with three short lines for the buyer: what was expected (`expecte
 
 1. Call `lab_prepare` with the step id. It brings that person's window to the front, goes to the page and fills the form. If it returns `waiting`, tell the person what `waiting_for` says, usually which button opens the form, and call it again.
 2. Tell the person what the fields say and which button to press (`press`). Say that a key is needed only when `key` is true. Then stop and let them act.
-3. Call `lab_observe` with the same step id. It returns the audit record of what they did, with its time, the account and the id of what was created. The id returned for the session request is the one the `jit_assert` tools need. If it returns `waiting`, call it again.
+3. Call `lab_observe` with the same step id. It returns the audit record of what they did, with its time and the account. For a session request it also returns the session's id, which the `jit_assert` tools need; for the policy's Enable, the policy's id. If it returns `waiting`, call it again.
 
 Do not make people type lab values, and do not ask them to report success: `lab_observe` tells you. Never use a shell, the AWS CLI or a database to see how the run is doing; `labs verify` reports such calls as outside the approved set.
 
 ## Talking to people
 
+- Talk to people in the language they write in, English by default. Name buttons, fields and pages exactly as the console shows them.
 - Speak to one named person at a time, by role and name, and tell them which window is theirs. Every role window is its own Chrome: its title starts with the role and person, for example `[Domain Admin · Dana]`, and it has a coloured bar along the top. `lab_prepare` brings it to the front (`console_raise` does only that) before you ask, for example: "Dana, Domain Admin: the window titled [Domain Admin · Dana] is now in front…".
 - People do not run shell commands, edit configuration, move files or tear anything down; you do that. The one exception is the buyer's own check of the results (see Results). People touch their own YubiKeys, make their own approvals and decisions, and press their own person-only submits.
 - Never type, read aloud, paste or ask for a secret: passwords, PINs or setup tokens. Generated passwords are filled by the CLI from the OS secret store. At a first sign-in, fill the new password with `console_fill_secret` and tell the person, before they press Submit, not to type a password of their own.
@@ -55,6 +56,8 @@ Stop and explain in plain words, without working around them:
 - a digest mismatch from `labs guide`;
 - a person who is not available;
 - anything that would touch a resource outside the run, or an existing production database.
+
+Until the evidence is exported, do no other work in AWS with the identity the lab uses. `labs verify` reads every call that identity made during the run, in the whole account, and fails on a change that is not the lab's.
 
 The scheduled cleanup still starts when the run's time ends.
 

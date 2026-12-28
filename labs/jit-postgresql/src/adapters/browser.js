@@ -127,7 +127,8 @@ export class BrowserAdapter {
     // Return control labels only, never page text, input values, cookies, localStorage or recovery material.
     return page.locator('button,input,select,a,[role="button"]').evaluateAll(nodes => nodes.slice(0,250).map(n => ({
       tag:n.tagName.toLowerCase(),id:n.id || undefined,testid:n.getAttribute('data-testid') || undefined,
-      type:n.getAttribute('type') || undefined,label:(n.getAttribute('aria-label') || (n.tagName === 'BUTTON' ? n.textContent : '') || '').trim().slice(0,100),
+      type:n.getAttribute('type') || undefined,name:n.getAttribute('name') || undefined,
+      label:(n.getAttribute('aria-label') || (n.tagName === 'BUTTON' ? n.textContent : n.labels?.[0]?.textContent) || '').trim().slice(0,100),
       disabled:!!n.disabled }))).then(redact);
   }
   async inputType(role, selector) {
