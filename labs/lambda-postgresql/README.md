@@ -22,8 +22,9 @@ the function's configuration hold no secret.
 
 ## You need
 
-- Bastion Config 0.2.566, running in your AWS account from your Marketplace
-  subscription, with private subnets that have a NAT gateway and the stack parameter
+- Bastion Config 0.2.565, running in your AWS account from your
+  [AWS Marketplace subscription](https://aws.amazon.com/marketplace/pp/prodview-aca6em34k2q4s)
+  (the software is free for the first 30 days, for one instance; AWS resources are billed), with private subnets that have a NAT gateway and the stack parameter
   `PostgresDeployments` set to `On` (it is `Off` by default)
 - A private Route 53 hosted zone associated with the VPC, for the database host's name
 - Two domain admins, each with a registered security key: one cannot delete the
@@ -105,9 +106,6 @@ cd labs/lambda-postgresql/migration && zip -r changelog.zip changelog
 
 Actions > deploy > Run workflow. The first run waits for a domain admin to
 activate the pipeline; each run then waits for the approval of its plan.
-
-Read the notice above **Approve**, if there is one: it says when the plan makes no AWS
-role named `orders-api`. Then one of the names is misspelt; correct it and run again.
 
 ```bash
 aws lambda invoke --function-name orders-api /dev/stdout
