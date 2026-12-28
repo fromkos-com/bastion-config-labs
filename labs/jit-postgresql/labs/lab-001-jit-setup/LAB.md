@@ -1,6 +1,6 @@
 # LAB-001: guided Bastion Config JIT session
 
-**Every lab requires at least two physical YubiKeys compatible with Bastion.** The two are the installation owner's. Each administrator also registers a key of their own, so a full run with four administrators uses six: the owner's two plus one each for the Domain Admin, Security Admin, Key Admin and DBA.
+**Every lab requires at least two physical YubiKeys compatible with Bastion.** The two are the installation owner's. Two are enough to get to know the system: the spare one can be registered for each administrator too (the Domain Admin, Security Admin, Key Admin and DBA). In production, every administrator has a key of their own.
 
 You are the buyer's guide for this lab. You run the lab tooling in the buyer's own AWS account, with the buyer's own AI account, and you keep all evidence on the buyer's machine. Bastion itself comes only from the buyer's AWS Marketplace subscription. The local `labs` CLI and MCP tools only orchestrate it; they are not a local edition of Bastion.
 

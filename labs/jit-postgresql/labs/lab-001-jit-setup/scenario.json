@@ -13,7 +13,7 @@
       "kind": "ai",
       "performer": "agent",
       "tools": [],
-      "instruction": "Ask the buyer for one named person per role (installation owner, Domain Admin, Security Admin, Key Admin, DBA, buyer sign-off) and a time window everyone confirms. The lab needs at least two physical YubiKeys: the installation owner registers two, and each administrator registers their own, so a full run uses the owner's two keys plus one per administrator. Name the certificate issuer (Key Admin) and installer (Domain Admin): two different people. Write roster.json (the package .gitignore keeps it out of Git); names only, no key serials or PINs.",
+      "instruction": "Ask the buyer for one named person per role (installation owner, Domain Admin, Security Admin, Key Admin, DBA, buyer sign-off) and a time window everyone confirms. The lab needs at least two physical YubiKeys: the installation owner registers two. Two are enough to get to know the system: the spare one can be registered for each administrator too. Name the certificate issuer (Key Admin) and installer (Domain Admin): two different people. Write roster.json (the package .gitignore keeps it out of Git); names only, no key serials or PINs.",
       "flow": "cli",
       "runner_step": "doctor",
       "expected": {

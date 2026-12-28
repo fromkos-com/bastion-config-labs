@@ -30,8 +30,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "e7e1cbddd1d5e054fbc5aafe63211d96fcdb39252bd59de7d315c84d20c64925",
-      "bytes": 6522
+      "sha256": "963c55ac544f13c8d6da7762c1957532d85db3cf995aa056333e6d35d117f77f",
+      "bytes": 6472
     },
     {
       "path": "examples/evaluation.config.json",
@@ -71,8 +71,8 @@
     },
     {
       "path": "labs/lab-001-jit-setup/LAB.md",
-      "sha256": "39ac74ca2aaaa50d63f6da48bb3b12e3cc801de14fdb93f1d03b8a2ecd79f11a",
-      "bytes": 7325
+      "sha256": "4a48493a1f79f0a6e74862702a46907ceb07fa7fb08ddec0dc21f0f170fa74d4",
+      "bytes": 7350
     },
     {
       "path": "labs/lab-001-jit-setup/expectations/0.2.566.json",
@@ -82,14 +82,14 @@
     },
     {
       "path": "labs/lab-001-jit-setup/manifest.json",
-      "sha256": "c6d8e57e939294705f01607f6ed8d073daed18401ba2707d7ff1ac23470cef35",
+      "sha256": "d8f281c6516d550ebc111744289fdecc3d826d63a8cce48dc13dd38c70e41904",
       "bytes": 3296,
       "transformed": true
     },
     {
       "path": "labs/lab-001-jit-setup/scenario.json",
-      "sha256": "96ccdb110cb68a5a400640059cbf64cdeb7f0223119344a6203a4a5de4b2059e",
-      "bytes": 62748
+      "sha256": "2d188270c3546e4a3e728c503cb8f5a062dac9dc19592d70aabe72da6838b86a",
+      "bytes": 62738
     },
     {
       "path": "package-lock.json",
