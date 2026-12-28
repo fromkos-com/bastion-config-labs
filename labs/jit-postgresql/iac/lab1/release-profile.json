@@ -1,8 +1,8 @@
 {
   "note": "Metadata of the public Marketplace buyer artifacts for the pinned release, for the LAB-001 parameter profile. No product source.",
-  "release": "0.2.565",
-  "template_url": "https://bastion-dist-072842666734.s3.us-east-1.amazonaws.com/marketplace/0.2.565/bastion.yaml",
-  "template_sha256": "f0aeac16fd1b9fdc711bf799a860f1be6306b77db6e8435914ade21820009554",
+  "release": "0.2.566",
+  "template_url": "https://bastion-dist-072842666734.s3.us-east-1.amazonaws.com/marketplace/0.2.566/bastion.yaml",
+  "template_sha256": "4af4d82ced6f8f6e45e3662b97b33aa76c26515f0ae3d1d74bbbcb37619eb2db",
   "fixed_parameters": {
     "DataVolumeSnapshotDays": 0,
     "BackupKmsKey": "false",
@@ -57,7 +57,7 @@
     "product_id": "prod-m2fr7p5xhhx2y",
     "product_code": "5msi6dz4pvlwtx7exbx5g65mt",
     "ami_by_region": {
-      "us-east-1": "ami-0e37e9fbc0b0b29af"
+      "us-east-1": "ami-0d9627aa31fbf2889"
     }
   }
 }

@@ -1,6 +1,6 @@
 {
   "AWSTemplateFormatVersion": "2010-09-09",
-  "Description": "LAB-001 per-run sweeper (TTL backstop) for release 0.2.565. Requires at least two compatible physical YubiKeys. No custom resources.",
+  "Description": "LAB-001 per-run sweeper (TTL backstop) for release 0.2.566. Requires at least two compatible physical YubiKeys. No custom resources.",
   "Parameters": {
     "RunId": {
       "Type": "String",

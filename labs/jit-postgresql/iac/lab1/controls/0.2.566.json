@@ -1,6 +1,6 @@
 {
   "note": "Which console controls the agent may press. Every other submit-like control belongs to a person.",
-  "release": "0.2.565",
+  "release": "0.2.566",
   "minimum_physical_yubikeys": 2,
   "submit_words": "^(approve|authori[sz]e|confirm|allow|accept|agree|issue|install|sign|revoke|request|open|enable|disable|create|add|submit|save|apply|execute|run|upload|delete|remove|reject|deny|register|enrol|enroll|grant|activate|deactivate|continue|finish|unlock|end|close session|rotate|reset|update)\\b",
   "agent_ok": [
