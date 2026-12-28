@@ -29,7 +29,7 @@ RULES = {
 PLACEHOLDERS = re.compile(
     r"123456789012|0{12}"
     # The AWS Marketplace image LAB-001 is built for: public, and named by the listing.
-    r"|ami-0e37e9fbc0b0b29af"
+    r"|ami-0d9627aa31fbf2889"
     r"|[a-z]+-0123456789abcdef[0-9]"
     r"|0{8}-0{4}-0{4}-0{4}-0{12}"
     r"|(?:[\w-]+\.)*example\.internal"

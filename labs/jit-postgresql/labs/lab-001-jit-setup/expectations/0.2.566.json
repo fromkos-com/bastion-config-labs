@@ -1,6 +1,6 @@
 {
   "note": "What this lab expects Bastion to answer. A different answer fails the case.",
-  "release": "0.2.565",
+  "release": "0.2.566",
   "lab": "LAB-001",
   "minimum_physical_yubikeys": 2,
   "window": {

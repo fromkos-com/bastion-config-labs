@@ -2,7 +2,7 @@
   "schema_version": "0.1.0",
   "id": "LAB-001",
   "name": "JIT PostgreSQL Setup and Diagnostics",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "deployment": {
     "provider": "aws",
     "distribution": "aws-marketplace",
@@ -117,6 +117,6 @@
   },
   "guide": {
     "lab_md_sha256": "e2b8d6267947908b7c8a7ce20ccfe1b5ebeb5e4c5fe7782338115f24cae1a73b",
-    "scenario_sha256": "1a2c8f904c0cd0d0a3f684ffc26ef4f41c483681793929d5a10c7998b38d828f"
+    "scenario_sha256": "ac537011820f4d3cd450bba48bae54905b0c073eab2f2a49bfdfb7ce73051260"
   }
 }

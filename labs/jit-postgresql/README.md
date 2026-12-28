@@ -4,7 +4,7 @@
 
 This package lets your own AI agent deploy and evaluate Bastion Config in your own AWS account. Bastion itself runs only from your AWS Marketplace subscription; the local CLI and stdio MCP server in this package are orchestration tools, not a local edition of the product. You supply the compute, the AI usage, the identities and the YubiKeys, and you keep all evidence. Nothing is uploaded to the vendor.
 
-This version is built for Bastion Config 0.2.565. It has not yet been run end to end on that release.
+This version is built for Bastion Config 0.2.566. It has not yet been run end to end on that release.
 
 ## Start
 

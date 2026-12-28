@@ -1,9 +1,9 @@
 {
   "schema": "bastion-labs-dist/1",
-  "package": "bastion-labs-lab-001-0.1.0-bastion-0.2.565",
+  "package": "bastion-labs-lab-001-0.1.0-bastion-0.2.566",
   "lab": "LAB-001",
   "labs_version": "0.1.0",
-  "bastion_release": "0.2.565",
+  "bastion_release": "0.2.566",
   "minimum_physical_yubikeys": 2,
   "prerequisite": "Every lab requires at least two physical YubiKeys compatible with Bastion.",
   "pending": [],
@@ -30,7 +30,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "ed1a61523fafc8a36b634af719def72b5b810e4abacd6bb79847a9253033d11e",
+      "sha256": "08dcb6eebc73cd03e59e1903ab72428f45660d23b288b8a712c117b5d6062fcc",
       "bytes": 6201
     },
     {
@@ -49,8 +49,8 @@
       "bytes": 8666
     },
     {
-      "path": "iac/lab1/controls/0.2.565.json",
-      "sha256": "2aae536e2414c4f24b81c7dde4c9d1fed7a7b6ee968bca01fb65eb775158bd38",
+      "path": "iac/lab1/controls/0.2.566.json",
+      "sha256": "7395b01ccb46631dc475c128f37fbb0623cc86ca57a168a2aa88f14d006e75f6",
       "bytes": 6971,
       "transformed": true
     },
@@ -61,12 +61,12 @@
     },
     {
       "path": "iac/lab1/release-profile.json",
-      "sha256": "dc75d6bbbaccc1112ff2ac38de2122f6a93c75b37a865c585ad0b930a186de55",
+      "sha256": "721d6c07fd096c86d9a14f4daebd02596746ad5c0e3165884ad1d843464df683",
       "bytes": 2104
     },
     {
       "path": "iac/lab1/sweeper.json",
-      "sha256": "b3547f3ae516a0a7e96619081ca799171a140bd60167b063823abff9f9737a8a",
+      "sha256": "0c356f9d914a102312022d396a26bc9d2218eea0b9c872808e255dcb28030a4a",
       "bytes": 39559
     },
     {
@@ -75,20 +75,20 @@
       "bytes": 6944
     },
     {
-      "path": "labs/lab-001-jit-setup/expectations/0.2.565.json",
-      "sha256": "0f17032ebf3a96a28a981377c0f508da7aa791ce7f3747df6e76a948e00e7650",
+      "path": "labs/lab-001-jit-setup/expectations/0.2.566.json",
+      "sha256": "c11c07ca23edbb3ccb2df7e485d664eef3f2b22629d0ac8aeb13c77af8407b40",
       "bytes": 1357,
       "transformed": true
     },
     {
       "path": "labs/lab-001-jit-setup/manifest.json",
-      "sha256": "3d6f9c7dda8e667e1871158bc2ae2708d77649fdb577a115fd9aa5969c58c127",
+      "sha256": "c454fe5fb5dba54a0bb4212f6c3b528a2ba3cf6251e32232ccf2e806947814b9",
       "bytes": 3296,
       "transformed": true
     },
     {
       "path": "labs/lab-001-jit-setup/scenario.json",
-      "sha256": "1a2c8f904c0cd0d0a3f684ffc26ef4f41c483681793929d5a10c7998b38d828f",
+      "sha256": "ac537011820f4d3cd450bba48bae54905b0c073eab2f2a49bfdfb7ce73051260",
       "bytes": 61658
     },
     {
