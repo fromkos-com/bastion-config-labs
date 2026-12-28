@@ -13,6 +13,14 @@ AWS bills you for the servers, disks and load balancer a lab creates, from the f
 
 **Time: about 1 hour 20 minutes**, and about 15 minutes more to remove everything.
 
+## Who sees your data
+
+- **We don't.** The lab sends nothing to us and gives us no access to your AWS account. AWS Marketplace shows us that you subscribed, as it does for every seller.
+- **No AWS keys to hand over.** The lab never asks for them; it uses the AWS sign-in already on your computer. Use a short-lived one (AWS IAM Identity Center, SSO), not a permanent access key.
+- **Passwords stay out of the chat.** The lab generates them, keeps them in your computer's own secret store and fills them in for you.
+- **Your AI provider sees what your agent reads:** account and resource ids, names, audit records and the lab's synthetic rows.
+- **Use a separate AWS account for evaluation**, with nothing of value in it. You approve the exact plan before the lab creates anything.
+
 ## Start
 
 Open this directory in your agent:
