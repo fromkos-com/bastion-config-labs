@@ -43,12 +43,14 @@ async function resolve(ctx, text) {
 
 const ACT = 'Ask the person to check this and press the button themselves, then call lab_observe.';
 const visible = async (page, css) => { const loc = page.locator(css), n = await loc.count(); for (let i = 0; i < n; i++) if (await loc.nth(i).isVisible()) return true; return false; };
+// The domain a window is in, as the console's top bar names it. The same form exists in every domain, so a step that
+// belongs to one domain is filled only there.
+const inDomain = name => `[data-testid="domain-breadcrumb-step"][aria-current="page"]:has(:text-is("${name}"))`;
 const formOpen = async (page, form) => { for (const f of form) if (!f.later && !(await visible(page, f.css))) return false; return true; };
 
 // One field. Returns undefined when done, or why it cannot be filled yet (a list Bastion is still loading).
 async function fill(ctx, browser, page, role, f) {
   if (f.secret) { await fillActorSecret(ctx, { into: role, secret: f.secret, selector: f.css }); return undefined; }
-  if (f.do === 'check_all') { for (let i = 0, n = await page.locator(f.css).count(); i < n; i++) await browser.act(role, 'check', `${f.css} >> nth=${i}`); return undefined; }
   if (!(await visible(page, f.css))) return `${f.name} is not on the page yet`;
   const v = f.value === undefined ? undefined : await resolve(ctx, f.value);
   if (f.do === 'select') {
@@ -72,12 +74,13 @@ export async function prepareStep(ctx, step, { waitMs = WAIT_MS, pollMs = 1000, 
   // person has a form open that the guide has begun to fill.
   let went = 0, waitingFor = null, reloadAt = prepare.reload ? 0 : Infinity;
   for (;;) {
-    let form = null, started = false;
+    let form = null, started = false; waitingFor = null;
     if (now() >= reloadAt) { await browser.act(role, 'reload', 'page'); reloadAt = now() + 30000; went = 0; }
-    if (!forms.length && (!prepare.ready || await visible(page, prepare.ready))) { await front(); return out('prepared', { fields: [], next: ACT }); }
-    for (const f of forms) if (await formOpen(page, f)) { form = f; break; }
-    if (form) {
-      waitingFor = null;
+    const elsewhere = prepare.domain && !(await visible(page, inDomain(prepare.domain)));
+    if (!elsewhere && !forms.length && (!prepare.ready || await visible(page, prepare.ready))) { await front(); return out('prepared', { fields: [], next: ACT }); }
+    if (!elsewhere) for (const f of forms) if (await formOpen(page, f)) { form = f; break; }
+    if (elsewhere) waitingFor = `the person to enter the domain ${prepare.domain}: press their name in the top bar, then Switch domain`;
+    else if (form) {
       for (const f of form) { waitingFor = await fill(ctx, browser, page, role, f); if (waitingFor) break; started = true; }
       if (started) reloadAt = Infinity;
       if (!waitingFor) {

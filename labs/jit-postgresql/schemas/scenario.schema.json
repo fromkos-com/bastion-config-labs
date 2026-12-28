@@ -285,6 +285,11 @@
             "reload": {
               "type": "boolean"
             },
+            "domain": {
+              "type": "string",
+              "minLength": 2,
+              "description": "The domain this step belongs to; nothing is filled while the window is in another one."
+            },
             "go": {
               "type": "array",
               "items": {
@@ -326,7 +331,6 @@
                         "select",
                         "check",
                         "uncheck",
-                        "check_all",
                         "click"
                       ]
                     },

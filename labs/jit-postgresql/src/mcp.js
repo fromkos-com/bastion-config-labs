@@ -125,8 +125,8 @@ tool('jit_assert', 'Run fixed synthetic checks for one case against the release\
     'JIT-05': () => c.selfApproval(v.session), 'JIT-06': () => c.revoked(v.session), 'JIT-07': async () => c.expired(v.session, (await readAudit(current().ctx)).records) })[v.case](); });
 tool('jit_correlate', 'JIT-08: check that every product call the cases made is in Bastion\'s audit trail by trace id, and that each approve, open and revoke the cases rely on is audited for its session. Reads the run\'s own audit log group; run it after the other cases.', {},
   async () => cases().correlated((await readAudit(current().ctx)).records));
-tool('jit_open_assert', 'Verify the active session, pinned policy, independent approver and server-observed key ceremony.', {
-  session: z.string().uuid(), policy: z.object({ uuid: z.string().uuid(), version: z.number().int().positive() }).strict(), dba: z.string().uuid(), independent_da: z.string().min(1) },
+tool('jit_open_assert', 'Verify the active session, pinned policy, independent approver and server-observed key ceremony. dba and independent_da are account names, such as lab01-dba and lab01-da; the policy id is the one lab_observe returned when the policy was enabled.', {
+  session: z.string().uuid(), policy: z.object({ uuid: z.string().uuid(), version: z.number().int().positive() }).strict(), dba: z.string().min(1).max(100), independent_da: z.string().min(1) },
   v => cases().opened(v.session, v.policy, v.dba, v.independent_da));
 tool('logs_collect', 'Read this run\'s workload CloudWatch logs into a metadata projection; missing audit is not a pass.', { log_group: z.string(), from: z.string(), to: z.string() },
   v => collectLogs(current().store, current().ctx.aws, v));

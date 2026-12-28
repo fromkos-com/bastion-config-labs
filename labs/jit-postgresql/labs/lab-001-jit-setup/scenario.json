@@ -123,7 +123,7 @@
       "title": "Fill the domain activation form for the installation owner",
       "kind": "ai",
       "performer": "agent",
-      "instruction": "Fill the domain activation form with the values you show the installation owner. Submit it only after the owner says yes in chat; Bastion then restarts sealed. If labs up waits for the owner's key count, ask the owner and record their answer with labs up --owner-keys <n>.",
+      "instruction": "Fill the domain activation form with the values you show the installation owner. Bastion has filled in the name and the Distinguished Name (DN) from the address the console is open at; keep them. Submit it only after the owner says yes in chat; Bastion then restarts sealed. If labs up waits for the owner's key count, ask the owner and record their answer with labs up --owner-keys <n>.",
       "tools": [
         "installation_status",
         "console_controls",
@@ -204,7 +204,8 @@
               "value": "{dn}"
             }
           ]
-        ]
+        ],
+        "domain": "default"
       }
     },
     {
@@ -213,7 +214,7 @@
       "kind": "human",
       "performer": "person",
       "role": "INSTALLATION_OWNER",
-      "instruction": "Enter the new domain, open Admins and press Add. The guide fills the Domain Admin: name, a synthetic e-mail and an initial password from the secret store. Check it and press the form's create button yourself.",
+      "instruction": "Enter the new domain first: press your name in the top bar, then Switch domain, then payments-lab. The top bar then names it. Open Admins and press Add. The guide fills the Domain Admin: name, a synthetic e-mail and an initial password from the secret store. Check it and press the form's create button yourself.",
       "highlight": {
         "window": "INSTALLATION_OWNER",
         "control": "create_submit"
@@ -256,7 +257,8 @@
               "do": "check"
             }
           ]
-        ]
+        ],
+        "domain": "payments-lab"
       }
     },
     {
@@ -710,11 +712,11 @@
     },
     {
       "id": "S20-server-cert-install",
-      "title": "Install the domain CA and SERVER certificate",
+      "title": "Install the SERVER certificate",
       "kind": "human",
       "performer": "person",
       "role": "DOMAIN_ADMIN",
-      "instruction": "Open Certificates. The guide ticks the domain CA and the SERVER certificate; press Install yourself. Installing asks for no key. Bastion does not build PostgreSQL until it is installed.",
+      "instruction": "Open Certificates. The guide ticks the SERVER certificate; press Install yourself. Leave the domain CA unticked: Install takes one certificate and never the CA. Installing asks for no key. Bastion does not build PostgreSQL until it is installed.",
       "highlight": {
         "window": "DOMAIN_ADMIN",
         "control": "certificates_install_selected"
@@ -740,9 +742,9 @@
         "forms": [
           [
             {
-              "name": "The domain CA and the SERVER certificate",
-              "css": "input[name^=\"sel-\"]:visible",
-              "do": "check_all"
+              "name": "The SERVER certificate",
+              "css": "tr[data-testid^=\"cert-row-\"]:has(td:text-is(\"SERVER\")) input[name^=\"sel-\"]:visible",
+              "do": "check"
             }
           ]
         ]
@@ -754,7 +756,7 @@
       "kind": "human",
       "performer": "person",
       "role": "DOMAIN_ADMIN",
-      "instruction": "Check the prepared PostgreSQL deployment record (named by the domain's DN, port 5432, the port PostgreSQL listens on) and press Create yourself. An import from another database is not part of this lab.",
+      "instruction": "On Certificates press PG deployments, then Add deployment. Bastion names the record by the domain's DN; leave Port empty for 5432, the port PostgreSQL listens on, and do not choose an import: importing from another database is not part of this lab. Press Create yourself.",
       "highlight": {
         "window": "DOMAIN_ADMIN",
         "control": "create_submit"
@@ -770,7 +772,16 @@
       "evidence": [
         "audit PG_DEPLOYMENT_CREATE"
       ],
-      "on_mismatch": "pause"
+      "on_mismatch": "pause",
+      "prepare": {
+        "open": "Add deployment, on PG deployments",
+        "press": "Create",
+        "go": [
+          "a:has-text(\"Certificates\")",
+          "button:has-text(\"PG deployments\")"
+        ],
+        "ready": "#pg-deployment-create-submit"
+      }
     },
     {
       "id": "S22-pg-hosts-address",
@@ -815,7 +826,8 @@
               "value": "{client_security_group}"
             }
           ]
-        ]
+        ],
+        "domain": "default"
       }
     },
     {
@@ -887,7 +899,7 @@
       "kind": "human",
       "performer": "person",
       "role": "BUYER",
-      "instruction": "Show the buyer the link review: the roles it creates, what it lets Bastion do (PostgreSQL stacks only, each approved with a key), and how it is removed. Only after they say yes in chat, run labs approve <digest>.",
+      "instruction": "Show the buyer the link review: the roles it creates, what it lets Bastion do (PostgreSQL stacks only, each approved with a key), and how it is removed. Say why Bastion does not create this stack itself: until it exists, Bastion has no rights to build anything in the account, and the account's AWS administrator decides what it may do. In this lab the labs CLI stands in for that administrator; from then on Bastion builds PostgreSQL itself, through the link. Only after they say yes in chat, run labs approve <digest>.",
       "flow": "up",
       "runner_step": "link_approval",
       "expected": {
@@ -1068,7 +1080,7 @@
     },
     {
       "id": "S31-pg-ready",
-      "title": "Wait until PostgreSQL is built",
+      "title": "Wait until Bastion has created the PostgreSQL stack",
       "kind": "script",
       "performer": "cli",
       "command": "labs up",
@@ -1666,7 +1678,8 @@
               "value": "LAB-001 run {run_id}: planned revocation"
             }
           ]
-        ]
+        ],
+        "reload": true
       }
     },
     {

@@ -30,8 +30,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "08dcb6eebc73cd03e59e1903ab72428f45660d23b288b8a712c117b5d6062fcc",
-      "bytes": 6201
+      "sha256": "e7e1cbddd1d5e054fbc5aafe63211d96fcdb39252bd59de7d315c84d20c64925",
+      "bytes": 6522
     },
     {
       "path": "examples/evaluation.config.json",
@@ -71,8 +71,8 @@
     },
     {
       "path": "labs/lab-001-jit-setup/LAB.md",
-      "sha256": "e2b8d6267947908b7c8a7ce20ccfe1b5ebeb5e4c5fe7782338115f24cae1a73b",
-      "bytes": 6944
+      "sha256": "39ac74ca2aaaa50d63f6da48bb3b12e3cc801de14fdb93f1d03b8a2ecd79f11a",
+      "bytes": 7325
     },
     {
       "path": "labs/lab-001-jit-setup/expectations/0.2.566.json",
@@ -82,14 +82,14 @@
     },
     {
       "path": "labs/lab-001-jit-setup/manifest.json",
-      "sha256": "c454fe5fb5dba54a0bb4212f6c3b528a2ba3cf6251e32232ccf2e806947814b9",
+      "sha256": "c6d8e57e939294705f01607f6ed8d073daed18401ba2707d7ff1ac23470cef35",
       "bytes": 3296,
       "transformed": true
     },
     {
       "path": "labs/lab-001-jit-setup/scenario.json",
-      "sha256": "ac537011820f4d3cd450bba48bae54905b0c073eab2f2a49bfdfb7ce73051260",
-      "bytes": 61658
+      "sha256": "96ccdb110cb68a5a400640059cbf64cdeb7f0223119344a6203a4a5de4b2059e",
+      "bytes": 62748
     },
     {
       "path": "package-lock.json",
@@ -127,8 +127,8 @@
     },
     {
       "path": "schemas/scenario.schema.json",
-      "sha256": "427c779903d0aa2ea0f058278a65d25bbf413d121ffdecf782c0f4d1f181ac03",
-      "bytes": 10947,
+      "sha256": "eb6d186e8c20357eef6165baa18e1e34f90ee58a87f3aa4364d3ae79ba741cc7",
+      "bytes": 11129,
       "transformed": true
     },
     {
@@ -143,14 +143,14 @@
     },
     {
       "path": "src/adapters/browser.js",
-      "sha256": "57678f74c777693f1622974793e529090b07af1dc359eac642997266f42236cb",
-      "bytes": 18281,
+      "sha256": "1dc56246d875aed309ed97a417e5b83ab2d413943f029319e9458febf6c277d1",
+      "bytes": 18353,
       "transformed": true
     },
     {
       "path": "src/adapters/cases.js",
-      "sha256": "edb6310131dd2738e837a16b13d3ac67114d63faae94990c0a610c3bc7555fd5",
-      "bytes": 11552,
+      "sha256": "dad0e11fe9ea94293754abcc5ae41df7216f097a05d5e16cb222053b52430e8b",
+      "bytes": 11619,
       "transformed": true
     },
     {
@@ -286,8 +286,8 @@
     },
     {
       "path": "src/lab/prepare.js",
-      "sha256": "22037c0c560e2fc303c8e84d7a279c4c1bc0e77261021eb7c77653cc5bbc28a1",
-      "bytes": 8611
+      "sha256": "3cb5bc9ddbabd1389c835276b35bac7f13925d8b24950e02dc2b1c9bf516bb80",
+      "bytes": 8970
     },
     {
       "path": "src/lab/release.js",
@@ -333,8 +333,8 @@
     },
     {
       "path": "src/mcp.js",
-      "sha256": "6f517e3b7fc4681836ca2348c91d9457cac4803cf5c5acb10567b8838e9b9b93",
-      "bytes": 15375
+      "sha256": "119ec7bf23fc96a4ce62a90c5f985b90f446fb55a125b927936074a63a6cf7fa",
+      "bytes": 15533
     },
     {
       "path": "src/sweeper/templates.js",
@@ -359,8 +359,8 @@
     },
     {
       "path": "tools/verify.py",
-      "sha256": "1a8192204fb817522e5e02aa590247eea9b4db80ed680fed5e0c3745574f09a0",
-      "bytes": 18833,
+      "sha256": "ca1871f2d48c0fecb21f58c0d07024562ddd49375aa2f7d49e7b9d2242277dd4",
+      "bytes": 18917,
       "transformed": true
     }
   ]

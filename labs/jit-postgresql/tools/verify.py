@@ -242,7 +242,8 @@ def cloudtrail_scope(export_dir, release_doc):
                       if action(e) not in allowed and action(e) not in (by_service.get(e.get("via")) or [])})
     writes = [a for a in outside if not is_read(a)]
     result = "fail" if writes else "warn" if outside else "pass"
-    return check("cloudtrail_scope", result, ("write calls outside the approved set: " + ", ".join(writes[:20])) if writes
+    calls = [f"{action(e)} at {e.get('at')}" for e in events if action(e) in writes]
+    return check("cloudtrail_scope", result, ("write calls outside the approved set: " + ", ".join(calls[:20])) if writes
                  else ("read calls outside the approved set: " + ", ".join(outside[:20])) if outside else None,
                  events=len(events))
 

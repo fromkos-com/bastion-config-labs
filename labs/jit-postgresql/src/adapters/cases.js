@@ -31,8 +31,8 @@ export class CaseRunner {
     const receipts=this.store.read().key_interactions;
     return this.record('JIT-02',[
       {name:'active_pinned_policy',passed:r.status===200&&b?.uuid===session&&b.state==='ACTIVE'&&b.policy?.uuid===policy.uuid&&b.policy?.version===policy.version},
-      {name:'intended_beneficiary',passed:b?.dba?.uuid===dba},
-      {name:'independent_approval',passed:!!independentDA&&independentDA!==dba&&b?.approvedBy?.includes(independentDA)===true},
+      {name:'intended_beneficiary',passed:!!dba&&[b?.dba?.uuid,b?.dba?.name].includes(dba)},
+      {name:'independent_approval',passed:!!independentDA&&![dba,b?.dba?.uuid,b?.dba?.name].includes(independentDA)&&b?.approvedBy?.includes(independentDA)===true},
       {name:'server_confirmed_open',passed:receipts.some(k=>k.session===session&&k.role==='DBA_DIAGNOSTICS'&&k.result==='server_confirmed')},
       // The window must be at least the release minimum and at most the lab's bound, allowing for minute rounding.
       {name:'bounded_window',passed:Date.parse(b?.windowTo)>Date.now()&&this.windowOk(Date.parse(b?.windowTo)-Date.parse(b?.windowFrom)),
